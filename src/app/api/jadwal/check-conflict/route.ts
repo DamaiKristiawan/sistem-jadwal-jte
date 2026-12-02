@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+import { handleApiError, safeParseJsonBody } from "@/lib/api-helpers";
+import { checkScheduleConflict } from "@/services/conflict-service";
+
+function parseKelas(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.filter((v): v is string => typeof v === "string");
+  }
+  if (typeof raw === "string") {
+    return raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function asStr(val: unknown): string | undefined {
+  return typeof val === "string" && val.trim() !== "" ? val.trim() : undefined;
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await safeParseJsonBody(request);
+    if (!body) {
+      return NextResponse.json(
+        { ok: false, message: "Body JSON tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const result = await checkScheduleConflict({
+      tahunAkademikId: asStr(body.tahunAkademikId),
+      mataKuliahId: asStr(body.mataKuliahId),
+      ruanganId: asStr(body.ruanganId),
+      slotJamId: asStr(body.slotJamId),
+      pjId: asStr(body.pjId),
+      pd1Id: asStr(body.pd1Id) ?? null,
+      pd2Id: asStr(body.pd2Id) ?? null,
+      pd3Id: asStr(body.pd3Id) ?? null,
+      kelas: parseKelas(body.kelas),
+      excludeJadwalId: asStr(body.excludeJadwalId),
+    });
+
+    return NextResponse.json({
+      ok: true,
+      ...result,
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# build
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets & data (JANGAN DI-COMMIT)
+.env
+.env.*
+!.env.example
+uploads/
+prisma/*.db
+prisma/*.db-journal
+
+# arsip & log
+*.zip
+*.tar.gz
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  KAJUR
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TahunAkademik {
+  id        String   @id @default(cuid())
+  nama      String   @unique
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  jadwal Jadwal[]
+}
+
+model Ruangan {
+  id        String   @id @default(cuid())
+  kode      String   @unique
+  nama      String
+  kapasitas Int      @default(40)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  jadwal Jadwal[]
+}
+
+model Dosen {
+  id        String   @id @default(cuid())
+  nama      String
+  nip       String?  @unique
+  status    String   @default("AKTIF")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  jadwalPJ  Jadwal[] @relation("DosenPJ")
+  jadwalPD1 Jadwal[] @relation("DosenPD1")
+  jadwalPD2 Jadwal[] @relation("DosenPD2")
+  jadwalPD3 Jadwal[] @relation("DosenPD3")
+}
+
+model MataKuliah {
+  id         String   @id @default(cuid())
+  kode       String   @unique
+  nama       String
+  sks        Int
+  semester   Int
+  sifatProdi String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  jadwal Jadwal[]
+}
+
+model SlotJam {
+  id         String   @id @default(cuid())
+  hari       String
+  jamMulai   String
+  jamSelesai String
+  label      String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  jadwal Jadwal[]
+
+  @@unique([hari, jamMulai, jamSelesai])
+}
+
+model Jadwal {
+  id              String   @id @default(cuid())
+  tahunAkademikId String
+  mataKuliahId    String
+  ruanganId       String
+  slotJamId       String
+  pjId            String
+  pd1Id           String?
+  pd2Id           String?
+  pd3Id           String?
+  isLocked        Boolean  @default(false)
+  keterangan      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tahunAkademik TahunAkademik @relation(fields: [tahunAkademikId], references: [id], onDelete: Cascade)
+  mataKuliah    MataKuliah    @relation(fields: [mataKuliahId], references: [id], onDelete: Cascade)
+  ruangan       Ruangan       @relation(fields: [ruanganId], references: [id], onDelete: Cascade)
+  slotJam       SlotJam       @relation(fields: [slotJamId], references: [id], onDelete: Cascade)
+  pj            Dosen         @relation("DosenPJ", fields: [pjId], references: [id])
+  pd1           Dosen?        @relation("DosenPD1", fields: [pd1Id], references: [id])
+  pd2           Dosen?        @relation("DosenPD2", fields: [pd2Id], references: [id])
+  pd3           Dosen?        @relation("DosenPD3", fields: [pd3Id], references: [id])
+
+  kelas JadwalKelas[]
+
+  @@unique([tahunAkademikId, ruanganId, slotJamId])
+  @@index([tahunAkademikId, slotJamId])
+}
+
+model JadwalKelas {
+  id       String @id @default(cuid())
+  jadwalId String
+  kelas    String
+
+  jadwal Jadwal @relation(fields: [jadwalId], references: [id], onDelete: Cascade)
+
+  @@unique([jadwalId, kelas])
+}
