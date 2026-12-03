@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { handleActionError, normalizePayload } from "@/lib/api-helpers";
+import { invalidateJadwalCache } from "@/lib/cache";
 import { requireAdminAction } from "@/lib/dal";
 import { validateJadwalInput } from "@/lib/validations/jadwal";
 import {
@@ -13,6 +14,7 @@ import {
 import type { ActionResult } from "@/types";
 
 function revalidateJadwalPaths() {
+  invalidateJadwalCache();
   revalidatePath("/admin");
   revalidatePath("/admin/jadwal");
   revalidatePath("/admin/matrix");

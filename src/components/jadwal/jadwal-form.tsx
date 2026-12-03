@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, Save } from "lucide-react";
 import { createJadwalAction, updateJadwalAction } from "@/actions/jadwal";
+import { CapacityAlert } from "@/components/jadwal/capacity-alert";
 import { ConflictAlert } from "@/components/jadwal/conflict-alert";
 import {
   DosenTeamFields,
   type DosenOption,
 } from "@/components/jadwal/dosen-team-fields";
+import { KelasJumlahFields } from "@/components/jadwal/kelas-jumlah-fields";
 import { KelasMultiSelect } from "@/components/jadwal/kelas-multi-select";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -64,7 +66,7 @@ export function JadwalForm({
   dosenList,
 }: JadwalFormProps) {
   const router = useRouter();
-  const { isChecking, hasConflict, conflicts, checkConflict } =
+  const { isChecking, hasConflict, conflicts, capacity, checkConflict } =
     useConflictCheck();
 
   const activeTA =
@@ -95,6 +97,16 @@ export function JadwalForm({
   const [kelas, setKelas] = React.useState<string[]>(
     initialData ? initialData.kelas.map((k) => k.kelas) : []
   );
+  const [jumlah, setJumlah] = React.useState<Record<string, string>>(() =>
+    initialData
+      ? Object.fromEntries(
+          initialData.kelas.map((k) => [
+            k.kelas,
+            k.jumlahMahasiswa > 0 ? String(k.jumlahMahasiswa) : "",
+          ])
+        )
+      : {}
+  );
   const [keterangan, setKeterangan] = React.useState(
     initialData?.keterangan ?? ""
   );
@@ -107,6 +119,15 @@ export function JadwalForm({
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>(
     {}
   );
+
+  const jumlahPayload = React.useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const k of kelas) {
+      const n = parseInt(jumlah[k] ?? "", 10);
+      result[k] = Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    return result;
+  }, [kelas, jumlah]);
 
   const filteredSlots = React.useMemo(
     () => slotJamList.filter((s) => s.hari === hari),
@@ -123,6 +144,10 @@ export function JadwalForm({
     }
   }
 
+  function handleJumlahChange(kelasKode: string, value: string) {
+    setJumlah((prev) => ({ ...prev, [kelasKode]: value }));
+  }
+
   React.useEffect(() => {
     const timer = setTimeout(() => {
       void checkConflict({
@@ -135,6 +160,7 @@ export function JadwalForm({
         pd2Id: pd2Id || null,
         pd3Id: pd3Id || null,
         kelas,
+        jumlahMahasiswa: jumlahPayload,
         excludeJadwalId: mode === "edit" ? initialData?.id : undefined,
       });
     }, 150);
@@ -150,6 +176,7 @@ export function JadwalForm({
     pd2Id,
     pd3Id,
     kelas,
+    jumlahPayload,
     mode,
     initialData?.id,
     checkConflict,
@@ -157,10 +184,11 @@ export function JadwalForm({
 
   const wasLockedOriginally = mode === "edit" && Boolean(initialData?.isLocked);
   const blockedByLock = wasLockedOriginally && isLocked;
+  const capacityExceeded = Boolean(capacity?.exceeded);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (hasConflict || isChecking) return;
+    if (hasConflict || isChecking || capacityExceeded) return;
 
     setSubmitting(true);
     setFormError(null);
@@ -176,6 +204,7 @@ export function JadwalForm({
       pd2Id: pd2Id || null,
       pd3Id: pd3Id || null,
       kelas,
+      jumlahMahasiswa: jumlahPayload,
       isLocked,
       keterangan,
     };
@@ -226,6 +255,8 @@ export function JadwalForm({
         readyToCheck={readyToCheck}
       />
 
+      <CapacityAlert capacity={capacity} />
+
       <div className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Select
@@ -259,6 +290,13 @@ export function JadwalForm({
           value={kelas}
           onChange={setKelas}
           error={fieldErrors.kelas?.[0]}
+        />
+
+        <KelasJumlahFields
+          kelas={kelas}
+          value={jumlah}
+          onChange={handleJumlahChange}
+          error={fieldErrors.jumlahMahasiswa?.[0]}
         />
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -350,7 +388,7 @@ export function JadwalForm({
           variant="primary"
           size="md"
           loading={submitting}
-          disabled={hasConflict || isChecking || blockedByLock}
+          disabled={hasConflict || isChecking || blockedByLock || capacityExceeded}
         >
           <Save className="h-4 w-4" />
           {mode === "edit" ? "Simpan Perubahan" : "Simpan Jadwal"}

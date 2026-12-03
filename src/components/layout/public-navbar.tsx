@@ -1,18 +1,19 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
   DoorOpen,
   Grid3X3,
+  LayoutDashboard,
   LogIn,
   Menu,
   ShieldCheck,
   X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import type { SessionPayload } from "@/types";
 
@@ -21,16 +22,48 @@ interface PublicNavbarProps {
   session?: SessionPayload | null;
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Jadwal Kuliah", match: ["/", "/jadwal"], icon: CalendarDays },
-  { href: "/matrix", label: "Matriks Ruangan", match: ["/matrix"], icon: Grid3X3 },
-  {
-    href: "/ruang-kosong",
-    label: "Cek Ruang Kosong",
-    match: ["/ruang-kosong"],
-    icon: DoorOpen,
-  },
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  exact?: boolean;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { href: "/", label: "Beranda", icon: LayoutDashboard, exact: true },
+  { href: "/jadwal", label: "Jadwal", icon: CalendarDays },
+  { href: "/matrix", label: "Matriks Ruangan", icon: Grid3X3 },
+  { href: "/ruang-kosong", label: "Cek Ruang Kosong", icon: DoorOpen },
 ];
+
+function isActivePath(pathname: string, item: NavItem) {
+  if (item.exact) return pathname === item.href;
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+function BrandLogo() {
+  const [failed, setFailed] = React.useState(false);
+
+  if (failed) {
+    return (
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-900 text-xs font-bold tracking-tight text-white shadow-sm">
+        JTE
+      </span>
+    );
+  }
+
+  return (
+    <Image
+      src="/images/logo-jte.png"
+      alt="Logo JTE"
+      width={40}
+      height={40}
+      priority
+      className="h-10 w-10 object-contain"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 export function PublicNavbar({ activeSemesterName, session }: PublicNavbarProps) {
   const pathname = usePathname();
@@ -39,47 +72,32 @@ export function PublicNavbar({ activeSemesterName, session }: PublicNavbarProps)
   const roleLabel = session?.role === "KAJUR" ? "Ketua Jurusan" : "Admin";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-xs backdrop-blur-sm">
-      <div className="h-1 w-full bg-gradient-to-r from-blue-900 via-blue-700 to-blue-600" />
+    <header className="sticky top-0 z-40 border-b border-blue-100/80 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="group flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-900 text-xs font-bold tracking-tight text-white shadow-xs transition-colors group-hover:bg-blue-800">
-              JTE
-            </span>
-            <div className="leading-tight">
-              <p className="text-sm font-bold text-blue-950">
-                Jadwal Kuliah JTE
-              </p>
-              <p className="text-[11px] font-medium text-slate-500">
-                Jurusan Teknik Elektro
-              </p>
-            </div>
-          </Link>
+        <Link href="/" className="flex items-center gap-3">
+          <BrandLogo />
+          <div className="leading-tight">
+            <p className="text-sm font-extrabold tracking-tight text-blue-950">
+              JADWAL JTE
+            </p>
+            <p className="text-[11px] font-medium text-slate-500">
+              Jurusan Teknik Elektro
+            </p>
+          </div>
+        </Link>
 
-          {activeSemesterName ? (
-            <Badge
-              variant="info"
-              className="hidden rounded-full px-3 py-1 md:inline-flex"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-              {activeSemesterName}
-            </Badge>
-          ) : null}
-        </div>
-
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 rounded-full bg-slate-100/80 p-1 md:flex">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active = item.match.includes(pathname);
+            const active = isActivePath(pathname, item);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
                   active
-                    ? "bg-blue-700 text-white shadow-xs"
-                    : "text-slate-600 hover:bg-blue-50/70 hover:text-blue-900"
+                    ? "bg-blue-900 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-white hover:text-blue-900"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -90,6 +108,13 @@ export function PublicNavbar({ activeSemesterName, session }: PublicNavbarProps)
         </nav>
 
         <div className="flex items-center gap-2">
+          {activeSemesterName ? (
+            <span className="hidden items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 ring-1 ring-blue-200 xl:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+              {activeSemesterName}
+            </span>
+          ) : null}
+
           {session ? (
             <Link
               href="/admin"
@@ -104,7 +129,7 @@ export function PublicNavbar({ activeSemesterName, session }: PublicNavbarProps)
               className={buttonClasses("outline", "sm", "hidden sm:inline-flex")}
             >
               <LogIn className="h-4 w-4 text-blue-700" />
-              Masuk Admin / Kajur
+              Masuk
             </Link>
           )}
 
@@ -123,24 +148,24 @@ export function PublicNavbar({ activeSemesterName, session }: PublicNavbarProps)
         <div className="border-t border-slate-200/80 bg-white px-4 py-3 md:hidden">
           {activeSemesterName ? (
             <div className="mb-3">
-              <Badge variant="info" className="rounded-full px-3 py-1">
+              <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800 ring-1 ring-blue-200">
                 <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
                 {activeSemesterName}
-              </Badge>
+              </span>
             </div>
           ) : null}
           <div className="space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
-              const active = item.match.includes(pathname);
+              const active = isActivePath(pathname, item);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
                     active
-                      ? "bg-blue-700 text-white"
+                      ? "bg-blue-900 text-white"
                       : "text-slate-700 hover:bg-blue-50/70 hover:text-blue-900"
                   }`}
                 >

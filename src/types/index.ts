@@ -86,6 +86,7 @@ export interface JadwalWithRelations {
     id: string;
     jadwalId: string;
     kelas: string;
+    jumlahMahasiswa: number;
   }>;
 }
 
@@ -128,12 +129,27 @@ export interface ConflictCheckInput {
   pd2Id?: string | null;
   pd3Id?: string | null;
   kelas: string[];
+  /** Jumlah mahasiswa per kelas, contoh: { A: 30, B: 28 } */
+  jumlahMahasiswa?: Record<string, number>;
   excludeJadwalId?: string;
+}
+
+export interface CapacityCheck {
+  exceeded: boolean;
+  totalMahasiswa: number;
+  ruangan: {
+    id: string;
+    kode: string;
+    nama: string;
+    kapasitas: number;
+  };
 }
 
 export interface ConflictCheckResult {
   hasConflict: boolean;
   conflicts: ConflictItem[];
+  /** null = kapasitas belum bisa dicek (jumlah mahasiswa belum diisi / ruangan belum dipilih) */
+  capacity?: CapacityCheck | null;
 }
 
 export interface JadwalFilterParams {

@@ -15,6 +15,19 @@ function parseKelas(raw: unknown): string[] {
   return [];
 }
 
+function parseJumlahMahasiswa(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+
+  const result: Record<string, number> = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    const n = Number(val);
+    if (Number.isFinite(n) && n >= 0) {
+      result[key.trim().toUpperCase()] = Math.floor(n);
+    }
+  }
+  return result;
+}
+
 function asStr(val: unknown): string | undefined {
   return typeof val === "string" && val.trim() !== "" ? val.trim() : undefined;
 }
@@ -39,6 +52,7 @@ export async function POST(request: Request) {
       pd2Id: asStr(body.pd2Id) ?? null,
       pd3Id: asStr(body.pd3Id) ?? null,
       kelas: parseKelas(body.kelas),
+      jumlahMahasiswa: parseJumlahMahasiswa(body.jumlahMahasiswa),
       excludeJadwalId: asStr(body.excludeJadwalId),
     });
 

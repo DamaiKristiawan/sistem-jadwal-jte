@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, safeParseJsonBody } from "@/lib/api-helpers";
+import { invalidateJadwalCache } from "@/lib/cache";
 import { requireAdminApi } from "@/lib/dal";
 import { validateJadwalInput } from "@/lib/validations/jadwal";
 import {
@@ -53,6 +54,7 @@ export async function PUT(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const data = await updateJadwal(id, parsed.data);
+    invalidateJadwalCache();
     return NextResponse.json({
       ok: true,
       message: "Jadwal berhasil diperbarui",
@@ -75,6 +77,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       const isLocked =
         typeof body.isLocked === "boolean" ? body.isLocked : undefined;
       const data = await toggleLockJadwal(id, isLocked);
+      invalidateJadwalCache();
       return NextResponse.json({
         ok: true,
         message: data.isLocked
@@ -100,6 +103,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const data = await updateJadwal(id, parsed.data);
+    invalidateJadwalCache();
     return NextResponse.json({
       ok: true,
       message: "Jadwal berhasil diperbarui",
@@ -117,6 +121,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     await deleteJadwal(id);
+    invalidateJadwalCache();
     return NextResponse.json({
       ok: true,
       message: "Jadwal berhasil dihapus",

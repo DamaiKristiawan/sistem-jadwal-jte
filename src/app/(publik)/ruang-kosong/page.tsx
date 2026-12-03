@@ -7,8 +7,6 @@ import { parseFreeRoomQueryParams } from "@/lib/search-params";
 import { findAvailableRooms } from "@/services/room-availability-service";
 import { getActiveTahunAkademik } from "@/services/schedule-query-service";
 
-export const dynamic = "force-dynamic";
-
 interface RuangKosongPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { handleActionError, normalizePayload } from "@/lib/api-helpers";
+import { invalidateMasterAndJadwalCache } from "@/lib/cache";
 import { requireAdminAction } from "@/lib/dal";
 import { validateMataKuliahInput } from "@/lib/validations/mata-kuliah";
 import {
@@ -12,6 +13,7 @@ import {
 import type { ActionResult } from "@/types";
 
 function revalidateMkPaths() {
+  invalidateMasterAndJadwalCache();
   revalidatePath("/admin/mata-kuliah");
   revalidatePath("/admin/jadwal");
   revalidatePath("/jadwal");

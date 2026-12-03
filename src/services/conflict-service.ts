@@ -1,10 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import { getProdiGroup, getProdiLabel } from "@/lib/prodi";
 import { isTimeOverlap } from "@/lib/time";
 import {
   JADWAL_INCLUDE,
   resolveTahunAkademikId,
 } from "@/services/schedule-query-service";
 import type {
+  CapacityCheck,
   ConflictCheckInput,
   ConflictCheckResult,
   ConflictItem,
@@ -45,30 +47,62 @@ function toExistingScheduleSummary(
 }
 
 /**
- * Checks real-time schedule conflicts (Ruangan, Dosen team, Kelas+Semester)
+ * Membandingkan total mahasiswa seluruh kelas gabungan dengan kapasitas ruangan.
+ * Mengembalikan null bila ruangan belum dipilih atau jumlah mahasiswa belum diisi.
+ */
+async function checkCapacity(
+  input: Partial<ConflictCheckInput>
+): Promise<CapacityCheck | null> {
+  if (!input.ruanganId) return null;
+
+  const selectedKelas = Array.from(
+    new Set(
+      (input.kelas ?? []).map((k) => k.trim().toUpperCase()).filter(Boolean)
+    )
+  );
+  const jumlah = input.jumlahMahasiswa ?? {};
+  const total = selectedKelas.reduce((sum, k) => sum + (jumlah[k] ?? 0), 0);
+
+  if (total <= 0) return null;
+
+  const ruangan = await prisma.ruangan.findUnique({
+    where: { id: input.ruanganId },
+    select: { id: true, kode: true, nama: true, kapasitas: true },
+  });
+  if (!ruangan) return null;
+
+  return {
+    exceeded: total > ruangan.kapasitas,
+    totalMahasiswa: total,
+    ruangan,
+  };
+}
+
+/**
+ * Checks real-time schedule conflicts (Ruangan, Dosen team, Kelas+Prodi+Semester)
  * using interval overlap: StartA < EndB && EndA > StartB on the same day & academic year.
+ * Also reports whether the room capacity is enough for the merged classes.
  */
 export async function checkScheduleConflict(
   input: Partial<ConflictCheckInput>
 ): Promise<ConflictCheckResult> {
   if (!input.slotJamId) {
-    return { hasConflict: false, conflicts: [] };
+    const capacity = await checkCapacity(input);
+    return { hasConflict: false, conflicts: [], capacity };
   }
 
-  const tahunAkademikId = await resolveTahunAkademikId(input.tahunAkademikId);
-  if (!tahunAkademikId) {
-    return { hasConflict: false, conflicts: [] };
-  }
+  const [capacity, tahunAkademikId, targetSlot, targetMataKuliah] =
+    await Promise.all([
+      checkCapacity(input),
+      resolveTahunAkademikId(input.tahunAkademikId),
+      prisma.slotJam.findUnique({ where: { id: input.slotJamId } }),
+      input.mataKuliahId
+        ? prisma.mataKuliah.findUnique({ where: { id: input.mataKuliahId } })
+        : Promise.resolve(null),
+    ]);
 
-  const [targetSlot, targetMataKuliah] = await Promise.all([
-    prisma.slotJam.findUnique({ where: { id: input.slotJamId } }),
-    input.mataKuliahId
-      ? prisma.mataKuliah.findUnique({ where: { id: input.mataKuliahId } })
-      : Promise.resolve(null),
-  ]);
-
-  if (!targetSlot) {
-    return { hasConflict: false, conflicts: [] };
+  if (!tahunAkademikId || !targetSlot) {
+    return { hasConflict: false, conflicts: [], capacity };
   }
 
   const sameDaySchedules = (await prisma.jadwal.findMany({
@@ -90,7 +124,7 @@ export async function checkScheduleConflict(
   );
 
   if (overlappingSchedules.length === 0) {
-    return { hasConflict: false, conflicts: [] };
+    return { hasConflict: false, conflicts: [], capacity };
   }
 
   const inputDosenIds = [
@@ -103,6 +137,10 @@ export async function checkScheduleConflict(
   const inputKelasSet = new Set(
     (input.kelas ?? []).map((k) => k.trim().toUpperCase()).filter(Boolean)
   );
+
+  const targetProdiGroup = targetMataKuliah
+    ? getProdiGroup(targetMataKuliah.sifatProdi, targetMataKuliah.kode)
+    : null;
 
   const conflicts: ConflictItem[] = [];
 
@@ -159,11 +197,14 @@ export async function checkScheduleConflict(
       }
     }
 
-    // 3. Bentrok Kelas & Semester
+    // 3. Bentrok Kelas: kelompok mahasiswa = prodi + semester + kelas
     if (
       targetMataKuliah &&
+      targetProdiGroup &&
       inputKelasSet.size > 0 &&
-      existing.mataKuliah.semester === targetMataKuliah.semester
+      existing.mataKuliah.semester === targetMataKuliah.semester &&
+      getProdiGroup(existing.mataKuliah.sifatProdi, existing.mataKuliah.kode) ===
+        targetProdiGroup
     ) {
       const overlappingKelas = existing.kelas
         .map((k) => k.kelas.toUpperCase())
@@ -172,7 +213,7 @@ export async function checkScheduleConflict(
       if (overlappingKelas.length > 0) {
         conflicts.push({
           type: "KELAS",
-          message: `Kelas ${overlappingKelas.join(", ")} Semester ${targetMataKuliah.semester} sudah memiliki jadwal ${existing.mataKuliah.kode} - ${existing.mataKuliah.nama} di ruang ${existing.ruangan.kode} (${existing.slotJam.hari}, ${existing.slotJam.label}).`,
+          message: `Kelas ${overlappingKelas.join(", ")} ${getProdiLabel(targetProdiGroup)} Semester ${targetMataKuliah.semester} sudah memiliki jadwal ${existing.mataKuliah.kode} - ${existing.mataKuliah.nama} di ruang ${existing.ruangan.kode} (${existing.slotJam.hari}, ${existing.slotJam.label}).`,
           existingSchedule: summary,
         });
       }
@@ -182,5 +223,6 @@ export async function checkScheduleConflict(
   return {
     hasConflict: conflicts.length > 0,
     conflicts,
+    capacity,
   };
 }

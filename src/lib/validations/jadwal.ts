@@ -16,9 +16,13 @@ export interface JadwalInput {
   pd2Id: string | null;
   pd3Id: string | null;
   kelas: string[];
+  /** Jumlah mahasiswa per kelas, contoh: { A: 30, B: 28 } */
+  jumlahMahasiswa: Record<string, number>;
   isLocked: boolean;
   keterangan: string | null;
 }
+
+const MAX_MAHASISWA_PER_KELAS = 1000;
 
 function normalizeKelasArray(rawKelas: unknown): string[] {
   if (Array.isArray(rawKelas)) {
@@ -41,6 +45,42 @@ function normalizeKelasArray(rawKelas: unknown): string[] {
   return [];
 }
 
+function normalizeJumlahMahasiswa(
+  raw: unknown,
+  kelas: string[]
+): { value: Record<string, number>; error: string | null } {
+  const source: Record<string, unknown> = {};
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+      source[key.trim().toUpperCase()] = val;
+    }
+  }
+
+  const value: Record<string, number> = {};
+  for (const k of kelas) {
+    const rawValue = source[k];
+    if (rawValue === undefined || rawValue === null || rawValue === "") {
+      value[k] = 0;
+      continue;
+    }
+
+    const parsed = Number(rawValue);
+    if (
+      !Number.isInteger(parsed) ||
+      parsed < 0 ||
+      parsed > MAX_MAHASISWA_PER_KELAS
+    ) {
+      return {
+        value,
+        error: `Jumlah mahasiswa kelas ${k} harus bilangan bulat antara 0 dan ${MAX_MAHASISWA_PER_KELAS}.`,
+      };
+    }
+    value[k] = parsed;
+  }
+
+  return { value, error: null };
+}
+
 export function validateJadwalInput(raw: unknown): ValidationResult<JadwalInput> {
   const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 
@@ -53,6 +93,7 @@ export function validateJadwalInput(raw: unknown): ValidationResult<JadwalInput>
   const pd2Id = asOptionalTrimmedString(obj.pd2Id);
   const pd3Id = asOptionalTrimmedString(obj.pd3Id);
   const kelas = normalizeKelasArray(obj.kelas);
+  const jumlah = normalizeJumlahMahasiswa(obj.jumlahMahasiswa, kelas);
   const isLocked = asBoolean(obj.isLocked, false);
   const keterangan = asOptionalTrimmedString(obj.keterangan);
 
@@ -64,6 +105,9 @@ export function validateJadwalInput(raw: unknown): ValidationResult<JadwalInput>
   if (!pjId) errors.pjId = ["Dosen Penanggung Jawab (PJ) wajib dipilih"];
   if (kelas.length === 0) {
     errors.kelas = ["Minimal satu kelas harus dipilih (contoh: A, B, C, D, atau 2020)"];
+  }
+  if (jumlah.error) {
+    errors.jumlahMahasiswa = [jumlah.error];
   }
 
   const dosenTeam = [pjId, pd1Id, pd2Id, pd3Id].filter((id): id is string => Boolean(id));
@@ -87,6 +131,7 @@ export function validateJadwalInput(raw: unknown): ValidationResult<JadwalInput>
       pd2Id,
       pd3Id,
       kelas,
+      jumlahMahasiswa: jumlah.value,
       isLocked,
       keterangan,
     },

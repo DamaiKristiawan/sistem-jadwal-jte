@@ -6,7 +6,11 @@ import {
   JADWAL_INCLUDE,
   resolveTahunAkademikId,
 } from "@/services/schedule-query-service";
-import type { ConflictItem, JadwalWithRelations } from "@/types";
+import type {
+  CapacityCheck,
+  ConflictItem,
+  JadwalWithRelations,
+} from "@/types";
 
 export class ConflictError extends Error {
   status = 409;
@@ -16,6 +20,23 @@ export class ConflictError extends Error {
     super(message);
     this.conflicts = conflicts;
   }
+}
+
+function assertCapacityEnough(capacity: CapacityCheck | null | undefined) {
+  if (capacity?.exceeded) {
+    const kurang = capacity.totalMahasiswa - capacity.ruangan.kapasitas;
+    throw new ServiceError(
+      `Kapasitas ruangan ${capacity.ruangan.kode} (${capacity.ruangan.kapasitas} kursi) tidak cukup untuk ${capacity.totalMahasiswa} mahasiswa (kurang ${kurang} kursi). Pilih ruangan yang lebih besar atau kurangi kelas gabungan.`,
+      422
+    );
+  }
+}
+
+function buildKelasRows(input: JadwalInput) {
+  return input.kelas.map((kelas) => ({
+    kelas,
+    jumlahMahasiswa: input.jumlahMahasiswa[kelas] ?? 0,
+  }));
 }
 
 async function assertReferencesExist(params: {
@@ -44,7 +65,7 @@ async function assertReferencesExist(params: {
 
 /**
  * Creates a schedule and its multi-class JadwalKelas rows inside one Prisma transaction
- * after running full anti-conflict validation.
+ * after running full anti-conflict and capacity validation.
  */
 export async function createJadwal(
   input: JadwalInput
@@ -82,6 +103,7 @@ export async function createJadwal(
     pd2Id: input.pd2Id,
     pd3Id: input.pd3Id,
     kelas: input.kelas,
+    jumlahMahasiswa: input.jumlahMahasiswa,
   });
 
   if (conflictCheck.hasConflict) {
@@ -91,6 +113,8 @@ export async function createJadwal(
       conflictCheck.conflicts
     );
   }
+
+  assertCapacityEnough(conflictCheck.capacity);
 
   const created = await prisma.$transaction(async (tx) => {
     return tx.jadwal.create({
@@ -106,7 +130,7 @@ export async function createJadwal(
         isLocked: input.isLocked,
         keterangan: input.keterangan,
         kelas: {
-          create: input.kelas.map((kelas) => ({ kelas })),
+          create: buildKelasRows(input),
         },
       },
       include: JADWAL_INCLUDE,
@@ -118,7 +142,7 @@ export async function createJadwal(
 
 /**
  * Updates an existing schedule and replaces its multi-class JadwalKelas rows transactionally
- * after running anti-conflict validation (excluding itself).
+ * after running anti-conflict and capacity validation (excluding itself).
  */
 export async function updateJadwal(
   id: string,
@@ -164,6 +188,7 @@ export async function updateJadwal(
     pd2Id: input.pd2Id,
     pd3Id: input.pd3Id,
     kelas: input.kelas,
+    jumlahMahasiswa: input.jumlahMahasiswa,
     excludeJadwalId: id,
   });
 
@@ -174,6 +199,8 @@ export async function updateJadwal(
       conflictCheck.conflicts
     );
   }
+
+  assertCapacityEnough(conflictCheck.capacity);
 
   const updated = await prisma.$transaction(async (tx) => {
     await tx.jadwalKelas.deleteMany({ where: { jadwalId: id } });
@@ -192,7 +219,7 @@ export async function updateJadwal(
         isLocked: input.isLocked,
         keterangan: input.keterangan,
         kelas: {
-          create: input.kelas.map((kelas) => ({ kelas })),
+          create: buildKelasRows(input),
         },
       },
       include: JADWAL_INCLUDE,

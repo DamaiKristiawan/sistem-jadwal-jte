@@ -5,8 +5,6 @@ import { HARI_LIST } from "@/lib/constants";
 import { getScheduleMatrix } from "@/services/matrix-service";
 import { getActiveTahunAkademik } from "@/services/schedule-query-service";
 
-export const dynamic = "force-dynamic";
-
 interface MatrixPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }

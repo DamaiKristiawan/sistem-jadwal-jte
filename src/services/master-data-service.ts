@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { CACHE_TAG_MASTER, cachedQuery } from "@/lib/cache";
 import { prisma } from "@/lib/prisma";
 import { HARI_ORDER, parseTimeToMinutes } from "@/lib/time";
 import type { DosenInput } from "@/lib/validations/dosen";
@@ -52,13 +53,17 @@ function mapPrismaError(err: unknown, fallback: string): never {
 }
 
 // ==================== RUANGAN ====================
-export async function listRuangan() {
-  return prisma.ruangan.findMany({ orderBy: { kode: "asc" } });
-}
+export const listRuangan = cachedQuery(
+  async () => prisma.ruangan.findMany({ orderBy: { kode: "asc" } }),
+  ["master-ruangan-list"],
+  [CACHE_TAG_MASTER]
+);
 
-export async function getRuanganById(id: string) {
-  return prisma.ruangan.findUnique({ where: { id } });
-}
+export const getRuanganById = cachedQuery(
+  async (id: string) => prisma.ruangan.findUnique({ where: { id } }),
+  ["master-ruangan-by-id"],
+  [CACHE_TAG_MASTER]
+);
 
 export async function createRuangan(data: RuanganInput) {
   try {
@@ -85,13 +90,17 @@ export async function deleteRuangan(id: string) {
 }
 
 // ==================== DOSEN ====================
-export async function listDosen() {
-  return prisma.dosen.findMany({ orderBy: { nama: "asc" } });
-}
+export const listDosen = cachedQuery(
+  async () => prisma.dosen.findMany({ orderBy: { nama: "asc" } }),
+  ["master-dosen-list"],
+  [CACHE_TAG_MASTER]
+);
 
-export async function getDosenById(id: string) {
-  return prisma.dosen.findUnique({ where: { id } });
-}
+export const getDosenById = cachedQuery(
+  async (id: string) => prisma.dosen.findUnique({ where: { id } }),
+  ["master-dosen-by-id"],
+  [CACHE_TAG_MASTER]
+);
 
 export async function createDosen(data: DosenInput) {
   try {
@@ -118,15 +127,20 @@ export async function deleteDosen(id: string) {
 }
 
 // ==================== MATA KULIAH ====================
-export async function listMataKuliah() {
-  return prisma.mataKuliah.findMany({
-    orderBy: [{ semester: "asc" }, { kode: "asc" }],
-  });
-}
+export const listMataKuliah = cachedQuery(
+  async () =>
+    prisma.mataKuliah.findMany({
+      orderBy: [{ semester: "asc" }, { kode: "asc" }],
+    }),
+  ["master-mata-kuliah-list"],
+  [CACHE_TAG_MASTER]
+);
 
-export async function getMataKuliahById(id: string) {
-  return prisma.mataKuliah.findUnique({ where: { id } });
-}
+export const getMataKuliahById = cachedQuery(
+  async (id: string) => prisma.mataKuliah.findUnique({ where: { id } }),
+  ["master-mata-kuliah-by-id"],
+  [CACHE_TAG_MASTER]
+);
 
 export async function createMataKuliah(data: MataKuliahInput) {
   try {
@@ -153,18 +167,24 @@ export async function deleteMataKuliah(id: string) {
 }
 
 // ==================== SLOT JAM ====================
-export async function listSlotJam() {
-  const slots = await prisma.slotJam.findMany();
-  return [...slots].sort((a, b) => {
-    const dayDiff = (HARI_ORDER[a.hari] ?? 99) - (HARI_ORDER[b.hari] ?? 99);
-    if (dayDiff !== 0) return dayDiff;
-    return parseTimeToMinutes(a.jamMulai) - parseTimeToMinutes(b.jamMulai);
-  });
-}
+export const listSlotJam = cachedQuery(
+  async () => {
+    const slots = await prisma.slotJam.findMany();
+    return [...slots].sort((a, b) => {
+      const dayDiff = (HARI_ORDER[a.hari] ?? 99) - (HARI_ORDER[b.hari] ?? 99);
+      if (dayDiff !== 0) return dayDiff;
+      return parseTimeToMinutes(a.jamMulai) - parseTimeToMinutes(b.jamMulai);
+    });
+  },
+  ["master-slot-jam-list"],
+  [CACHE_TAG_MASTER]
+);
 
-export async function getSlotJamById(id: string) {
-  return prisma.slotJam.findUnique({ where: { id } });
-}
+export const getSlotJamById = cachedQuery(
+  async (id: string) => prisma.slotJam.findUnique({ where: { id } }),
+  ["master-slot-jam-by-id"],
+  [CACHE_TAG_MASTER]
+);
 
 export async function createSlotJam(data: SlotJamInput) {
   try {
@@ -191,15 +211,20 @@ export async function deleteSlotJam(id: string) {
 }
 
 // ==================== TAHUN AKADEMIK ====================
-export async function listTahunAkademik() {
-  return prisma.tahunAkademik.findMany({
-    orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
-  });
-}
+export const listTahunAkademik = cachedQuery(
+  async () =>
+    prisma.tahunAkademik.findMany({
+      orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
+    }),
+  ["master-tahun-akademik-list"],
+  [CACHE_TAG_MASTER]
+);
 
-export async function getTahunAkademikById(id: string) {
-  return prisma.tahunAkademik.findUnique({ where: { id } });
-}
+export const getTahunAkademikById = cachedQuery(
+  async (id: string) => prisma.tahunAkademik.findUnique({ where: { id } }),
+  ["master-tahun-akademik-by-id"],
+  [CACHE_TAG_MASTER]
+);
 
 export async function createTahunAkademik(data: TahunAkademikInput) {
   try {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, safeParseJsonBody } from "@/lib/api-helpers";
+import { invalidateMasterAndJadwalCache } from "@/lib/cache";
 import { requireAdminApi } from "@/lib/dal";
 import { validateTahunAkademikInput } from "@/lib/validations/tahun-akademik";
 import {
@@ -53,6 +54,7 @@ export async function PUT(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const data = await updateTahunAkademik(id, parsed.data);
+    invalidateMasterAndJadwalCache();
     return NextResponse.json({
       ok: true,
       message: "Tahun akademik berhasil diperbarui",
@@ -73,6 +75,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   try {
     if (!body || body.action === "activate" || (body.isActive === true && !body.nama)) {
       const data = await activateTahunAkademik(id);
+      invalidateMasterAndJadwalCache();
       return NextResponse.json({
         ok: true,
         message: "Semester berhasil diaktifkan",
@@ -89,6 +92,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const data = await updateTahunAkademik(id, parsed.data);
+    invalidateMasterAndJadwalCache();
     return NextResponse.json({
       ok: true,
       message: "Tahun akademik berhasil diperbarui",
@@ -106,6 +110,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     await deleteTahunAkademik(id);
+    invalidateMasterAndJadwalCache();
     return NextResponse.json({
       ok: true,
       message: "Tahun akademik berhasil dihapus",

@@ -115,9 +115,10 @@ model Jadwal {
 }
 
 model JadwalKelas {
-  id       String @id @default(cuid())
-  jadwalId String
-  kelas    String
+  id              String @id @default(cuid())
+  jadwalId        String
+  kelas           String
+  jumlahMahasiswa Int    @default(0)
 
   jadwal Jadwal @relation(fields: [jadwalId], references: [id], onDelete: Cascade)
 

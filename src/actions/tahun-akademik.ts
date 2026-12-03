@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { handleActionError, normalizePayload } from "@/lib/api-helpers";
+import { invalidateMasterAndJadwalCache } from "@/lib/cache";
 import { requireAdminAction } from "@/lib/dal";
 import { validateTahunAkademikInput } from "@/lib/validations/tahun-akademik";
 import {
@@ -13,6 +14,7 @@ import {
 import type { ActionResult } from "@/types";
 
 function revalidateTahunAkademikPaths() {
+  invalidateMasterAndJadwalCache();
   revalidatePath("/admin/tahun-akademik");
   revalidatePath("/admin/jadwal");
   revalidatePath("/admin");

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleApiError, safeParseJsonBody } from "@/lib/api-helpers";
+import { invalidateMasterAndJadwalCache } from "@/lib/cache";
 import { requireAdminApi } from "@/lib/dal";
 import type { ValidationResult } from "@/lib/validations/common";
 
@@ -43,6 +44,7 @@ export function createCollectionHandlers<TInput, TRecord>(config: {
 
     try {
       const data = await config.create(parsed.data);
+      invalidateMasterAndJadwalCache();
       return NextResponse.json(
         { ok: true, message: config.createdMessage, data },
         { status: 201 }
@@ -108,6 +110,7 @@ export function createItemHandlers<TInput, TRecord>(config: {
     try {
       const { id } = await context.params;
       const data = await config.update(id, parsed.data);
+      invalidateMasterAndJadwalCache();
       return NextResponse.json({
         ok: true,
         message: config.updatedMessage,
@@ -129,6 +132,7 @@ export function createItemHandlers<TInput, TRecord>(config: {
     try {
       const { id } = await context.params;
       await config.remove(id);
+      invalidateMasterAndJadwalCache();
       return NextResponse.json({
         ok: true,
         message: config.deletedMessage,

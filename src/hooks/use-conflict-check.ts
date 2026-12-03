@@ -1,19 +1,26 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { ConflictCheckInput, ConflictItem } from "@/types";
+import type { CapacityCheck, ConflictCheckInput, ConflictItem } from "@/types";
 
 export function useConflictCheck() {
   const [isChecking, setIsChecking] = useState(false);
   const [hasConflict, setHasConflict] = useState(false);
   const [conflicts, setConflicts] = useState<ConflictItem[]>([]);
+  const [capacity, setCapacity] = useState<CapacityCheck | null>(null);
 
   const checkConflict = useCallback(
     async (payload: Partial<ConflictCheckInput>) => {
-      if (!payload.slotJamId) {
+      // Tanpa slot jam dan tanpa ruangan, tidak ada yang bisa dicek.
+      if (!payload.slotJamId && !payload.ruanganId) {
         setHasConflict(false);
         setConflicts([]);
-        return { hasConflict: false, conflicts: [] as ConflictItem[] };
+        setCapacity(null);
+        return {
+          hasConflict: false,
+          conflicts: [] as ConflictItem[],
+          capacity: null as CapacityCheck | null,
+        };
       }
 
       setIsChecking(true);
@@ -29,13 +36,25 @@ export function useConflictCheck() {
           ? json.conflicts
           : [];
         const nextHasConflict = Boolean(json.hasConflict && nextConflicts.length > 0);
+        const nextCapacity: CapacityCheck | null = json.capacity ?? null;
+
         setHasConflict(nextHasConflict);
         setConflicts(nextConflicts);
-        return { hasConflict: nextHasConflict, conflicts: nextConflicts };
+        setCapacity(nextCapacity);
+        return {
+          hasConflict: nextHasConflict,
+          conflicts: nextConflicts,
+          capacity: nextCapacity,
+        };
       } catch {
         setHasConflict(false);
         setConflicts([]);
-        return { hasConflict: false, conflicts: [] as ConflictItem[] };
+        setCapacity(null);
+        return {
+          hasConflict: false,
+          conflicts: [] as ConflictItem[],
+          capacity: null as CapacityCheck | null,
+        };
       } finally {
         setIsChecking(false);
       }
@@ -46,12 +65,14 @@ export function useConflictCheck() {
   const resetConflicts = useCallback(() => {
     setHasConflict(false);
     setConflicts([]);
+    setCapacity(null);
   }, []);
 
   return {
     isChecking,
     hasConflict,
     conflicts,
+    capacity,
     checkConflict,
     resetConflicts,
   };

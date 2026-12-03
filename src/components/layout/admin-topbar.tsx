@@ -13,6 +13,14 @@ interface AdminTopbarProps {
   activeSemesterName?: string | null;
 }
 
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0] ?? "";
+  const second = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
+  return (first + second).toUpperCase();
+}
+
 export function AdminTopbar({ session, activeSemesterName }: AdminTopbarProps) {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const roleLabel =
@@ -20,7 +28,7 @@ export function AdminTopbar({ session, activeSemesterName }: AdminTopbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-sm sm:px-6">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-md sm:px-6">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -41,11 +49,29 @@ export function AdminTopbar({ session, activeSemesterName }: AdminTopbarProps) {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden text-right sm:block">
-            <p className="text-xs font-semibold text-slate-900">{session.name}</p>
-            <p className="text-[11px] text-slate-500">{session.email}</p>
+          {activeSemesterName ? (
+            <span className="hidden items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 ring-1 ring-blue-200 lg:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+              {activeSemesterName}
+            </span>
+          ) : null}
+
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blue-700 to-blue-900 text-xs font-bold text-white shadow-sm">
+              {getInitials(session.name)}
+            </span>
+            <div className="hidden text-left leading-tight sm:block">
+              <p className="text-xs font-semibold text-slate-900">
+                {session.name}
+              </p>
+              <p className="text-[11px] text-slate-500">{session.email}</p>
+            </div>
           </div>
-          <Badge variant="dark">{roleLabel}</Badge>
+
+          <Badge variant="dark" className="hidden sm:inline-flex">
+            {roleLabel}
+          </Badge>
+
           <form action={logoutAction}>
             <Button type="submit" variant="outline" size="sm">
               <LogOut className="h-3.5 w-3.5 text-slate-500" />
@@ -58,7 +84,7 @@ export function AdminTopbar({ session, activeSemesterName }: AdminTopbarProps) {
       {drawerOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-blue-950/35 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-blue-950/50 backdrop-blur-[1px]"
             onClick={() => setDrawerOpen(false)}
           />
           <div className="relative z-10 flex h-full">

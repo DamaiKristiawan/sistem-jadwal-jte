@@ -10,8 +10,10 @@ export default async function AdminLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await requireAdminPage();
-  const activeTA = await getActiveTahunAkademik();
+  const [session, activeTA] = await Promise.all([
+    requireAdminPage(),
+    getActiveTahunAkademik(),
+  ]);
 
   return (
     <div className="flex min-h-screen bg-slate-50/70">

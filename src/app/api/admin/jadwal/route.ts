@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { handleApiError, safeParseJsonBody } from "@/lib/api-helpers";
+import { invalidateJadwalCache } from "@/lib/cache";
 import { requireAdminApi } from "@/lib/dal";
 import { parseJadwalFilterParams } from "@/lib/search-params";
 import { validateJadwalInput } from "@/lib/validations/jadwal";
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
 
   try {
     const data = await createJadwal(parsed.data);
+    invalidateJadwalCache();
     return NextResponse.json(
       { ok: true, message: "Jadwal berhasil disimpan", data },
       { status: 201 }
