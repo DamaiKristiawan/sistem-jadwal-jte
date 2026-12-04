@@ -28,6 +28,10 @@ export interface RoomAvailabilityResult {
     id: string;
     kode: string;
     nama: string;
+    lokasi: string;
+    jenis: string;
+    lantai: number;
+    aksesLansia: boolean;
     kapasitas: number;
   }>;
   occupiedRooms: Array<{
@@ -35,6 +39,10 @@ export interface RoomAvailabilityResult {
       id: string;
       kode: string;
       nama: string;
+      lokasi: string;
+      jenis: string;
+      lantai: number;
+      aksesLansia: boolean;
       kapasitas: number;
     };
     schedules: Array<{
@@ -102,6 +110,10 @@ const findAvailableRoomsCached = cachedQuery(
           id: room.id,
           kode: room.kode,
           nama: room.nama,
+          lokasi: room.lokasi,
+          jenis: room.jenis,
+          lantai: room.lantai,
+          aksesLansia: room.aksesLansia,
           kapasitas: room.kapasitas,
         });
       } else {
@@ -110,6 +122,10 @@ const findAvailableRoomsCached = cachedQuery(
             id: room.id,
             kode: room.kode,
             nama: room.nama,
+            lokasi: room.lokasi,
+            jenis: room.jenis,
+            lantai: room.lantai,
+            aksesLansia: room.aksesLansia,
             kapasitas: room.kapasitas,
           },
           schedules: conflicts.map((c) => ({

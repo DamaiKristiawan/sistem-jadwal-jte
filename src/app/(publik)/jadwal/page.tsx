@@ -28,24 +28,20 @@ export default async function JadwalPage({ searchParams }: JadwalPageProps) {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-950 via-blue-900 to-blue-700 p-6 text-white shadow-sm md:p-8">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full bg-white/10"
-        />
-        <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-center">
+      <section className="rounded-2xl bg-blue-900 p-6 text-white shadow-xs md:p-8">
+        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+              <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold">
                 Jadwal Resmi JTE
               </span>
               {options.activeTahunAkademik ? (
-                <span className="rounded-full bg-sky-400/20 px-3 py-1 text-xs font-semibold text-sky-100 ring-1 ring-sky-300/30">
+                <span className="rounded-md bg-blue-800 px-2.5 py-1 text-xs font-semibold text-blue-100 ring-1 ring-white/20">
                   {options.activeTahunAkademik.nama}
                 </span>
               ) : null}
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
               Jadwal Kuliah Jurusan Teknik Elektro
             </h1>
             <p className="max-w-2xl text-sm text-blue-100">
@@ -73,6 +69,10 @@ export default async function JadwalPage({ searchParams }: JadwalPageProps) {
         }
       >
         <JadwalFilterBar
+          tahunAkademikOptions={options.tahunAkademikList.map((ta) => ({
+            id: ta.id,
+            label: ta.isActive ? `${ta.nama} (Aktif)` : ta.nama,
+          }))}
           ruanganOptions={options.ruanganList.map((r) => ({
             id: r.id,
             label: `${r.kode} - ${r.nama}`,

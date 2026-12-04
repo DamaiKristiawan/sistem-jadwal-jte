@@ -17,6 +17,7 @@ interface DosenFormProps {
     nama: string;
     nip: string | null;
     status: string;
+    isLansia?: boolean;
   };
 }
 
@@ -25,6 +26,9 @@ export function DosenForm({ mode, initialData }: DosenFormProps) {
   const [nama, setNama] = React.useState(initialData?.nama ?? "");
   const [nip, setNip] = React.useState(initialData?.nip ?? "");
   const [status, setStatus] = React.useState(initialData?.status ?? "AKTIF");
+  const [isLansia, setIsLansia] = React.useState(
+    initialData?.isLansia ?? false
+  );
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>(
@@ -37,7 +41,7 @@ export function DosenForm({ mode, initialData }: DosenFormProps) {
     setError(null);
     setFieldErrors({});
 
-    const payload = { nama, nip, status };
+    const payload = { nama, nip, status, isLansia };
 
     try {
       const res =
@@ -96,6 +100,24 @@ export function DosenForm({ mode, initialData }: DosenFormProps) {
             error={fieldErrors.status?.[0]}
           />
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/50 p-3.5 text-sm transition-colors hover:bg-amber-50">
+          <input
+            type="checkbox"
+            checked={isLansia}
+            onChange={(e) => setIsLansia(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-amber-600"
+          />
+          <div>
+            <p className="font-semibold text-slate-900">
+              Prioritas Dosen Lansia / Kondisi Khusus
+            </p>
+            <p className="text-xs text-slate-600">
+              Sistem akan otomatis memprioritaskan penempatan ruang lantai dasar
+              atau ruangan ramah akses saat menyusun jadwal dosen ini.
+            </p>
+          </div>
+        </label>
       </div>
 
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">

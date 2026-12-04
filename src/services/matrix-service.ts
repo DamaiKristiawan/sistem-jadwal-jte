@@ -19,6 +19,8 @@ export interface MatrixScheduleData {
     id: string;
     kode: string;
     nama: string;
+    lokasi: string;
+    jenis: string;
     kapasitas: number;
   }>;
   slotJamList: Array<{

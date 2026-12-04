@@ -44,11 +44,16 @@ export interface JadwalWithRelations {
     sks: number;
     semester: number;
     sifatProdi: string;
+    jumlahPeserta: number;
   };
   ruangan: {
     id: string;
     kode: string;
     nama: string;
+    lokasi: string;
+    jenis: string;
+    lantai: number;
+    aksesLansia: boolean;
     kapasitas: number;
   };
   slotJam: {
@@ -63,24 +68,28 @@ export interface JadwalWithRelations {
     nama: string;
     nip: string | null;
     status: string;
+    isLansia: boolean;
   };
   pd1: {
     id: string;
     nama: string;
     nip: string | null;
     status: string;
+    isLansia: boolean;
   } | null;
   pd2: {
     id: string;
     nama: string;
     nip: string | null;
     status: string;
+    isLansia: boolean;
   } | null;
   pd3: {
     id: string;
     nama: string;
     nip: string | null;
     status: string;
+    isLansia: boolean;
   } | null;
   kelas: Array<{
     id: string;
@@ -90,7 +99,7 @@ export interface JadwalWithRelations {
   }>;
 }
 
-export type ConflictType = "RUANGAN" | "DOSEN" | "KELAS";
+export type ConflictType = "RUANGAN" | "DOSEN" | "KELAS" | "MATA_KULIAH";
 
 export interface ConflictItem {
   type: ConflictType;
@@ -124,6 +133,9 @@ export interface ConflictCheckInput {
   mataKuliahId: string;
   ruanganId: string;
   slotJamId: string;
+  customHari?: string;
+  customJamMulai?: string;
+  customJamSelesai?: string;
   pjId: string;
   pd1Id?: string | null;
   pd2Id?: string | null;
@@ -137,12 +149,24 @@ export interface ConflictCheckInput {
 export interface CapacityCheck {
   exceeded: boolean;
   totalMahasiswa: number;
+  source: "KELAS" | "MATA_KULIAH";
   ruangan: {
     id: string;
     kode: string;
     nama: string;
+    lokasi: string;
+    jenis: string;
+    lantai: number;
+    aksesLansia: boolean;
     kapasitas: number;
   };
+}
+
+export interface DurationCheck {
+  sks: number;
+  requiredMinutes: number;
+  slotMinutes: number;
+  isShort: boolean;
 }
 
 export interface ConflictCheckResult {
@@ -150,6 +174,64 @@ export interface ConflictCheckResult {
   conflicts: ConflictItem[];
   /** null = kapasitas belum bisa dicek (jumlah mahasiswa belum diisi / ruangan belum dipilih) */
   capacity?: CapacityCheck | null;
+  duration?: DurationCheck | null;
+}
+
+export type RoomPriorityTier = "UTAMA" | "ALTERNATIF" | "TIDAK_MEMENUHI";
+
+export interface RoomRecommendation {
+  ruangan: {
+    id: string;
+    kode: string;
+    nama: string;
+    lokasi: string;
+    jenis: string;
+    lantai: number;
+    aksesLansia: boolean;
+    kapasitas: number;
+  };
+  priorityRank: number;
+  priorityTier: RoomPriorityTier;
+  priorityLabel: string;
+  score: number;
+  isAvailable: boolean;
+  isCapacityEnough: boolean;
+  targetPeserta: number;
+  remainingSeats: number;
+  utilizationPercent: number | null;
+  reason: string;
+  occupiedBy?: string;
+}
+
+export interface ScheduleAuditIssue {
+  jadwalId: string;
+  type:
+    | "CAPACITY_EXCEEDED"
+    | "DURATION_MISMATCH"
+    | "CONFLICT"
+    | "ELDERLY_ACCESS_MISMATCH";
+  severity: "high" | "medium";
+  title: string;
+  description: string;
+  mataKuliah: string;
+  slotLabel: string;
+  ruanganKode: string;
+}
+
+export interface BackupMetadata {
+  version: number;
+  appName: string;
+  exportedAt: string;
+  exportedBy?: string;
+  counts: {
+    tahunAkademik: number;
+    ruangan: number;
+    dosen: number;
+    mataKuliah: number;
+    slotJam: number;
+    jadwal: number;
+    jadwalKelas: number;
+  };
 }
 
 export interface JadwalFilterParams {

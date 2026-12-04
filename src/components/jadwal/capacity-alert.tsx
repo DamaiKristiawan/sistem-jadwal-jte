@@ -38,8 +38,14 @@ export function CapacityAlert({ capacity }: CapacityAlertProps) {
   return (
     <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-medium text-slate-700">
       <Users className="h-4 w-4 shrink-0 text-blue-700" />
-      Kapasitas cukup: {totalMahasiswa} dari {ruangan.kapasitas} kursi di ruang{" "}
-      {ruangan.kode}.
+      <span>
+        Kapasitas cukup: <strong>{totalMahasiswa}</strong>{" "}
+        {capacity.source === "MATA_KULIAH"
+          ? "(estimasi peserta mata kuliah)"
+          : "(total peserta kelas)"}{" "}
+        dari <strong>{ruangan.kapasitas}</strong> kursi di ruang{" "}
+        <strong>{ruangan.kode}</strong>.
+      </span>
     </div>
   );
 }

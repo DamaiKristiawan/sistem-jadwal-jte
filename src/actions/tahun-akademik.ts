@@ -5,6 +5,7 @@ import { handleActionError, normalizePayload } from "@/lib/api-helpers";
 import { invalidateMasterAndJadwalCache } from "@/lib/cache";
 import { requireAdminAction } from "@/lib/dal";
 import { validateTahunAkademikInput } from "@/lib/validations/tahun-akademik";
+import { copySchedulesBetweenYears } from "@/services/jadwal-mutation-service";
 import {
   activateTahunAkademik,
   createTahunAkademik,
@@ -80,6 +81,26 @@ export async function deleteTahunAkademikAction(
     await deleteTahunAkademik(id);
     revalidateTahunAkademikPaths();
     return { ok: true, message: "Tahun akademik berhasil dihapus" };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function copySchedulesAction(
+  sourceId: string,
+  targetId: string
+): Promise<ActionResult> {
+  try {
+    await requireAdminAction();
+    const res = await copySchedulesBetweenYears(sourceId, targetId);
+    revalidateTahunAkademikPaths();
+    return {
+      ok: true,
+      message: `Berhasil menyalin ${res.copiedCount} jadwal${
+        res.skippedCount > 0 ? ` (${res.skippedCount} jadwal dilewati karena bentrok)` : ""
+      }.`,
+      data: res,
+    };
   } catch (err) {
     return handleActionError(err);
   }

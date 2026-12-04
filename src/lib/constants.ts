@@ -18,4 +18,14 @@ export const SIFAT_PRODI_LIST = [
   "P/W Konsentrasi",
 ] as const;
 
-export const SEMESTER_LIST = [1, 3, 5, 7] as const;
+export const SEMESTER_LIST = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+
+export const JENIS_RUANGAN_LIST = [
+  "Ruang Kuliah",
+  "Laboratorium",
+  "Ruang Seminar",
+  "Aula",
+] as const;
+
+/** Durasi standar 1 SKS perkuliahan tatap muka (menit). */
+export const SKS_DURASI_MENIT = 50;

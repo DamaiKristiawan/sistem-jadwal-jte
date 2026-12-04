@@ -11,10 +11,12 @@ import {
   Plus,
   Users,
 } from "lucide-react";
+import { ScheduleAuditPanel } from "@/components/jadwal/schedule-audit-panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { verifySession } from "@/lib/dal";
 import { getIndonesianDayName } from "@/lib/time";
+import { getScheduleAuditIssues } from "@/services/schedule-audit-service";
 import {
   getActiveTahunAkademik,
   getDashboardStats,
@@ -33,12 +35,14 @@ export default async function AdminDashboardPage() {
   const todayRaw = getIndonesianDayName();
   const today = todayRaw === "Minggu" ? "Senin" : todayRaw;
 
-  const [session, activeTA, stats, todaySchedules] = await Promise.all([
-    verifySession(),
-    getActiveTahunAkademik(),
-    getDashboardStats(),
-    getPublicSchedules({ hari: today }),
-  ]);
+  const [session, activeTA, stats, todaySchedules, auditIssues] =
+    await Promise.all([
+      verifySession(),
+      getActiveTahunAkademik(),
+      getDashboardStats(),
+      getPublicSchedules({ hari: today }),
+      getScheduleAuditIssues(),
+    ]);
 
   const isKajur = session?.role === "KAJUR";
   const title = isKajur ? "Dashboard Ketua Jurusan" : "Dashboard Admin";
@@ -64,8 +68,6 @@ export default async function AdminDashboardPage() {
       sub: `${stats.lockedJadwal} jadwal terkunci`,
       icon: CalendarDays,
       href: "/admin/jadwal",
-      card: "from-blue-50 to-white",
-      iconTone: "bg-blue-100 text-blue-700",
     },
     {
       label: "Total Ruangan",
@@ -73,8 +75,6 @@ export default async function AdminDashboardPage() {
       sub: "Ruang kelas & lab",
       icon: Building2,
       href: "/admin/ruangan",
-      card: "from-teal-50 to-white",
-      iconTone: "bg-teal-100 text-teal-700",
     },
     {
       label: "Total Dosen",
@@ -82,8 +82,6 @@ export default async function AdminDashboardPage() {
       sub: "Dosen PJ & pendamping",
       icon: Users,
       href: "/admin/dosen",
-      card: "from-indigo-50 to-white",
-      iconTone: "bg-indigo-100 text-indigo-700",
     },
     {
       label: "Mata Kuliah",
@@ -91,25 +89,14 @@ export default async function AdminDashboardPage() {
       sub: `${stats.totalSlotJam} slot jam tersedia`,
       icon: BookOpen,
       href: "/admin/mata-kuliah",
-      card: "from-amber-50 to-white",
-      iconTone: "bg-amber-100 text-amber-700",
     },
   ];
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-6 shadow-sm md:p-8">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full bg-gradient-to-br from-blue-100 to-blue-50"
-        />
-        <div
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-blue-900 via-blue-600 to-amber-400"
-        />
-
-        <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-center">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="dark">{isKajur ? "Ketua Jurusan" : "Administrator"}</Badge>
@@ -119,11 +106,11 @@ export default async function AdminDashboardPage() {
                 <Badge variant="warning">Belum ada semester aktif</Badge>
               )}
             </div>
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-blue-950 md:text-3xl">
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
               {title}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Halo, <span className="font-semibold">{session?.name ?? "Pengguna"}</span>.{" "}
+              Halo, <span className="font-semibold text-slate-900">{session?.name ?? "Pengguna"}</span>.{" "}
               {subtitle}
             </p>
             <p className="mt-0.5 text-xs text-slate-500">{dateLabel}</p>
@@ -150,20 +137,18 @@ export default async function AdminDashboardPage() {
             <Link
               key={card.label}
               href={card.href}
-              className={`group rounded-2xl border border-slate-200/80 bg-gradient-to-br ${card.card} p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md`}
+              className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
             >
               <div className="flex items-start justify-between">
-                <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.iconTone}`}
-                >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100 transition-colors group-hover:bg-blue-700 group-hover:text-white">
                   <Icon className="h-5 w-5" />
                 </span>
-                <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-700" />
+                <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-700" />
               </div>
               <p className="mt-4 text-xs font-semibold tracking-wide text-slate-500 uppercase">
                 {card.label}
               </p>
-              <p className="mt-1 text-3xl font-extrabold tracking-tight text-blue-950">
+              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                 {card.value}
               </p>
               <p className="mt-1 text-xs text-slate-500">{card.sub}</p>
@@ -172,12 +157,15 @@ export default async function AdminDashboardPage() {
         })}
       </section>
 
+      {/* Audit & Penyesuaian Jadwal (KF-12) */}
+      <ScheduleAuditPanel issues={auditIssues} />
+
       {/* Jadwal hari ini + panel kanan */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-bold text-blue-950">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
                 <CalendarDays className="h-4 w-4 text-blue-700" />
                 Jadwal Hari Ini ({today})
               </h2>
@@ -277,16 +265,12 @@ export default async function AdminDashboardPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-900 to-blue-600 p-5 text-white shadow-sm">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-8 -bottom-10 h-32 w-32 rounded-full bg-white/10"
-            />
-            <CalendarRange className="h-6 w-6 text-blue-200" />
-            <p className="mt-3 text-[11px] font-bold tracking-wider text-blue-200 uppercase">
+          <div className="rounded-2xl bg-blue-900 p-5 text-white shadow-xs">
+            <CalendarRange className="h-5 w-5 text-blue-200" />
+            <p className="mt-3 text-[11px] font-semibold tracking-wider text-blue-200 uppercase">
               Semester Aktif
             </p>
-            <p className="text-lg font-extrabold">
+            <p className="mt-0.5 text-lg font-bold">
               {activeTA?.nama ?? "Belum diatur"}
             </p>
             <p className="mt-1 text-xs text-blue-100">

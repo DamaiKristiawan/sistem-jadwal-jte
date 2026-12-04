@@ -1,4 +1,6 @@
+import { invalidateMasterAndJadwalCache } from "@/lib/cache";
 import { prisma } from "@/lib/prisma";
+import { formatTimeLabel } from "@/lib/time";
 import type { JadwalInput } from "@/lib/validations/jadwal";
 import { checkScheduleConflict } from "@/services/conflict-service";
 import { ServiceError } from "@/services/master-data-service";
@@ -63,6 +65,37 @@ async function assertReferencesExist(params: {
   }
 }
 
+async function resolveOrCreateSlotJamId(
+  slotJamId: string,
+  customSlot?: JadwalInput["customSlot"]
+): Promise<string> {
+  if (slotJamId) return slotJamId;
+  if (!customSlot) {
+    throw new ServiceError("Slot jam wajib dipilih.", 400);
+  }
+
+  const label = formatTimeLabel(customSlot.jamMulai, customSlot.jamSelesai);
+  const slot = await prisma.slotJam.upsert({
+    where: {
+      hari_jamMulai_jamSelesai: {
+        hari: customSlot.hari,
+        jamMulai: customSlot.jamMulai,
+        jamSelesai: customSlot.jamSelesai,
+      },
+    },
+    update: {},
+    create: {
+      hari: customSlot.hari,
+      jamMulai: customSlot.jamMulai,
+      jamSelesai: customSlot.jamSelesai,
+      label,
+    },
+  });
+
+  invalidateMasterAndJadwalCache();
+  return slot.id;
+}
+
 /**
  * Creates a schedule and its multi-class JadwalKelas rows inside one Prisma transaction
  * after running full anti-conflict and capacity validation.
@@ -78,6 +111,11 @@ export async function createJadwal(
     );
   }
 
+  const resolvedSlotJamId = await resolveOrCreateSlotJamId(
+    input.slotJamId,
+    input.customSlot
+  );
+
   const dosenIds = [
     input.pjId,
     input.pd1Id,
@@ -89,7 +127,7 @@ export async function createJadwal(
     tahunAkademikId,
     mataKuliahId: input.mataKuliahId,
     ruanganId: input.ruanganId,
-    slotJamId: input.slotJamId,
+    slotJamId: resolvedSlotJamId,
     dosenIds,
   });
 
@@ -97,7 +135,7 @@ export async function createJadwal(
     tahunAkademikId,
     mataKuliahId: input.mataKuliahId,
     ruanganId: input.ruanganId,
-    slotJamId: input.slotJamId,
+    slotJamId: resolvedSlotJamId,
     pjId: input.pjId,
     pd1Id: input.pd1Id,
     pd2Id: input.pd2Id,
@@ -122,7 +160,7 @@ export async function createJadwal(
         tahunAkademikId,
         mataKuliahId: input.mataKuliahId,
         ruanganId: input.ruanganId,
-        slotJamId: input.slotJamId,
+        slotJamId: resolvedSlotJamId,
         pjId: input.pjId,
         pd1Id: input.pd1Id,
         pd2Id: input.pd2Id,
@@ -163,6 +201,11 @@ export async function updateJadwal(
   const tahunAkademikId =
     input.tahunAkademikId ?? existing.tahunAkademikId;
 
+  const resolvedSlotJamId = await resolveOrCreateSlotJamId(
+    input.slotJamId,
+    input.customSlot
+  );
+
   const dosenIds = [
     input.pjId,
     input.pd1Id,
@@ -174,7 +217,7 @@ export async function updateJadwal(
     tahunAkademikId,
     mataKuliahId: input.mataKuliahId,
     ruanganId: input.ruanganId,
-    slotJamId: input.slotJamId,
+    slotJamId: resolvedSlotJamId,
     dosenIds,
   });
 
@@ -182,7 +225,7 @@ export async function updateJadwal(
     tahunAkademikId,
     mataKuliahId: input.mataKuliahId,
     ruanganId: input.ruanganId,
-    slotJamId: input.slotJamId,
+    slotJamId: resolvedSlotJamId,
     pjId: input.pjId,
     pd1Id: input.pd1Id,
     pd2Id: input.pd2Id,
@@ -211,7 +254,7 @@ export async function updateJadwal(
         tahunAkademikId,
         mataKuliahId: input.mataKuliahId,
         ruanganId: input.ruanganId,
-        slotJamId: input.slotJamId,
+        slotJamId: resolvedSlotJamId,
         pjId: input.pjId,
         pd1Id: input.pd1Id,
         pd2Id: input.pd2Id,
@@ -262,4 +305,98 @@ export async function deleteJadwal(id: string): Promise<void> {
   }
 
   await prisma.jadwal.delete({ where: { id } });
+}
+
+/**
+ * Copies non-conflicting schedules from one TahunAkademik to another.
+ */
+export async function copySchedulesBetweenYears(
+  sourceTahunAkademikId: string,
+  targetTahunAkademikId: string
+): Promise<{ copiedCount: number; skippedCount: number }> {
+  if (!sourceTahunAkademikId || !targetTahunAkademikId) {
+    throw new ServiceError(
+      "Semester asal dan semester tujuan wajib dipilih.",
+      400
+    );
+  }
+  if (sourceTahunAkademikId === targetTahunAkademikId) {
+    throw new ServiceError(
+      "Semester asal dan semester tujuan tidak boleh sama.",
+      400
+    );
+  }
+
+  const [sourceTA, targetTA] = await Promise.all([
+    prisma.tahunAkademik.findUnique({ where: { id: sourceTahunAkademikId } }),
+    prisma.tahunAkademik.findUnique({ where: { id: targetTahunAkademikId } }),
+  ]);
+  if (!sourceTA) throw new ServiceError("Semester asal tidak ditemukan.", 404);
+  if (!targetTA) throw new ServiceError("Semester tujuan tidak ditemukan.", 404);
+
+  const sourceSchedules = await prisma.jadwal.findMany({
+    where: { tahunAkademikId: sourceTahunAkademikId },
+    include: { kelas: true },
+  });
+
+  if (sourceSchedules.length === 0) {
+    throw new ServiceError(
+      `Belum ada jadwal pada ${sourceTA.nama} untuk disalin.`,
+      400
+    );
+  }
+
+  let copiedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of sourceSchedules) {
+    const jumlahMahasiswa: Record<string, number> = {};
+    const kelasList = item.kelas.map((k) => {
+      jumlahMahasiswa[k.kelas] = k.jumlahMahasiswa;
+      return k.kelas;
+    });
+
+    const conflict = await checkScheduleConflict({
+      tahunAkademikId: targetTahunAkademikId,
+      mataKuliahId: item.mataKuliahId,
+      ruanganId: item.ruanganId,
+      slotJamId: item.slotJamId,
+      pjId: item.pjId,
+      pd1Id: item.pd1Id,
+      pd2Id: item.pd2Id,
+      pd3Id: item.pd3Id,
+      kelas: kelasList,
+      jumlahMahasiswa,
+    });
+
+    if (conflict.hasConflict) {
+      skippedCount += 1;
+      continue;
+    }
+
+    await prisma.jadwal.create({
+      data: {
+        tahunAkademikId: targetTahunAkademikId,
+        mataKuliahId: item.mataKuliahId,
+        ruanganId: item.ruanganId,
+        slotJamId: item.slotJamId,
+        pjId: item.pjId,
+        pd1Id: item.pd1Id,
+        pd2Id: item.pd2Id,
+        pd3Id: item.pd3Id,
+        isLocked: false,
+        keterangan: item.keterangan,
+        kelas: {
+          create: item.kelas.map((k) => ({
+            kelas: k.kelas,
+            jumlahMahasiswa: k.jumlahMahasiswa,
+          })),
+        },
+      },
+    });
+    copiedCount += 1;
+  }
+
+  invalidateMasterAndJadwalCache();
+  return { copiedCount, skippedCount };
 }

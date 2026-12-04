@@ -14,7 +14,7 @@ export default async function PublikLayout({
   ]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="bg-app-canvas flex min-h-screen flex-col">
       <PublicNavbar
         activeSemesterName={activeTA?.nama ?? null}
         session={session}

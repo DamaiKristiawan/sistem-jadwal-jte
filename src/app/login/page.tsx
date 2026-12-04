@@ -21,10 +21,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50/70 px-4 py-10">
-      <LoginForm
-        callbackUrl={callbackRaw || "/admin"}
-        showDemoInfo={process.env.NODE_ENV !== "production"}
-      />
+      <LoginForm callbackUrl={callbackRaw || "/admin"} />
     </div>
   );
 }

@@ -8,6 +8,8 @@ import { createRuanganAction, updateRuanganAction } from "@/actions/ruangan";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { JENIS_RUANGAN_LIST } from "@/lib/constants";
 
 interface RuanganFormProps {
   mode: "create" | "edit";
@@ -15,6 +17,10 @@ interface RuanganFormProps {
     id: string;
     kode: string;
     nama: string;
+    lokasi: string;
+    jenis: string;
+    lantai?: number;
+    aksesLansia?: boolean;
     kapasitas: number;
   };
 }
@@ -23,6 +29,16 @@ export function RuanganForm({ mode, initialData }: RuanganFormProps) {
   const router = useRouter();
   const [kode, setKode] = React.useState(initialData?.kode ?? "");
   const [nama, setNama] = React.useState(initialData?.nama ?? "");
+  const [lokasi, setLokasi] = React.useState(initialData?.lokasi ?? "");
+  const [jenis, setJenis] = React.useState(
+    initialData?.jenis || JENIS_RUANGAN_LIST[0]
+  );
+  const [lantai, setLantai] = React.useState(
+    String(initialData?.lantai ?? 1)
+  );
+  const [aksesLansia, setAksesLansia] = React.useState(
+    initialData?.aksesLansia ?? true
+  );
   const [kapasitas, setKapasitas] = React.useState(
     String(initialData?.kapasitas ?? 40)
   );
@@ -41,6 +57,10 @@ export function RuanganForm({ mode, initialData }: RuanganFormProps) {
     const payload = {
       kode,
       nama,
+      lokasi,
+      jenis,
+      lantai: Number(lantai || 1),
+      aksesLansia,
       kapasitas: Number(kapasitas),
     };
 
@@ -87,17 +107,65 @@ export function RuanganForm({ mode, initialData }: RuanganFormProps) {
           onChange={(e) => setNama(e.target.value)}
           error={fieldErrors.nama?.[0]}
         />
+        <Select
+          label="Jenis Ruangan"
+          required
+          value={jenis}
+          onChange={(e) => setJenis(e.target.value)}
+          options={JENIS_RUANGAN_LIST.map((j) => ({ value: j, label: j }))}
+          error={fieldErrors.jenis?.[0]}
+        />
+        <Input
+          label="Kapasitas Maksimum (Kursi)"
+          type="number"
+          min={1}
+          max={500}
+          required
+          value={kapasitas}
+          onChange={(e) => setKapasitas(e.target.value)}
+          error={fieldErrors.kapasitas?.[0]}
+        />
+        <Input
+          label="Lantai"
+          type="number"
+          min={1}
+          max={20}
+          required
+          value={lantai}
+          onChange={(e) => {
+            const val = e.target.value;
+            setLantai(val);
+            if (mode === "create") {
+              setAksesLansia(Number(val) === 1);
+            }
+          }}
+          error={fieldErrors.lantai?.[0]}
+        />
+        <Input
+          label="Lokasi Ruangan"
+          placeholder="Contoh: Gedung H Lt. 1, Fakultas Teknik UNILA"
+          value={lokasi}
+          onChange={(e) => setLokasi(e.target.value)}
+          error={fieldErrors.lokasi?.[0]}
+        />
         <div className="sm:col-span-2">
-          <Input
-            label="Kapasitas (Kursi)"
-            type="number"
-            min={1}
-            max={500}
-            required
-            value={kapasitas}
-            onChange={(e) => setKapasitas(e.target.value)}
-            error={fieldErrors.kapasitas?.[0]}
-          />
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 text-sm transition-colors hover:bg-emerald-50">
+            <input
+              type="checkbox"
+              checked={aksesLansia}
+              onChange={(e) => setAksesLansia(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-emerald-600"
+            />
+            <div>
+              <p className="font-semibold text-slate-900">
+                Ramah Akses Dosen Lansia
+              </p>
+              <p className="text-xs text-slate-600">
+                Centang jika ruangan berada di lantai dasar atau memiliki akses
+                lift yang mudah dijangkau oleh dosen lansia.
+              </p>
+            </div>
+          </label>
         </div>
       </div>
 

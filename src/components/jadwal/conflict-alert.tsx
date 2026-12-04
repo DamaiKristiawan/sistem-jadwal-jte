@@ -15,6 +15,7 @@ const CONFLICT_TYPE_LABEL: Record<ConflictItem["type"], string> = {
   RUANGAN: "Bentrok Ruangan",
   DOSEN: "Bentrok Dosen",
   KELAS: "Bentrok Kelas / Semester",
+  MATA_KULIAH: "Bentrok Mata Kuliah",
 };
 
 export function ConflictAlert({

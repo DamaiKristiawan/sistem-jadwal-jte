@@ -1,4 +1,4 @@
-import { HARI_LIST } from "@/lib/constants";
+import { HARI_LIST, SKS_DURASI_MENIT } from "@/lib/constants";
 
 export const HARI_ORDER: Record<string, number> = {
   Senin: 1,
@@ -87,4 +87,46 @@ export function getIndonesianDayName(date: Date = new Date()): string {
     Sun: "Minggu",
   };
   return dayMap[shortDay] ?? HARI_LIST[0];
+}
+
+/**
+ * Returns the duration in minutes of a time slot [jamMulai, jamSelesai].
+ */
+export function getSlotDurationMinutes(
+  jamMulai: string,
+  jamSelesai: string
+): number {
+  const start = parseTimeToMinutes(jamMulai);
+  const end = parseTimeToMinutes(jamSelesai);
+  return Math.max(0, end - start);
+}
+
+/**
+ * Returns the recommended duration in minutes based on course SKS (1 SKS = 50 min).
+ */
+export function getRecommendedDurationMinutes(sks: number): number {
+  if (!Number.isFinite(sks) || sks <= 0) return 0;
+  return Math.round(sks * SKS_DURASI_MENIT);
+}
+
+/**
+ * Adds minutes to a HH:mm string and returns normalized HH:mm (clamped to 23:59).
+ */
+export function addMinutesToTime(time: string, minutesToAdd: number): string {
+  const base = parseTimeToMinutes(time);
+  const total = Math.min(23 * 60 + 59, Math.max(0, base + minutesToAdd));
+  const hh = String(Math.floor(total / 60)).padStart(2, "0");
+  const mm = String(total % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+/**
+ * Formats a minute count cleanly, e.g., "100 menit (2 SKS)".
+ */
+export function formatDurationLabel(minutes: number): string {
+  const maxSks = Math.floor(minutes / SKS_DURASI_MENIT);
+  if (maxSks >= 1) {
+    return `${minutes} menit (s.d. ${maxSks} SKS)`;
+  }
+  return `${minutes} menit`;
 }

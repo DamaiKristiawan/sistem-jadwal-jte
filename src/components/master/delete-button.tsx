@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { showToast } from "@/components/ui/toast";
 
 interface DeleteButtonProps {
   id: string;
@@ -36,6 +37,7 @@ export function DeleteButton({
         setError(res.message);
         return;
       }
+      showToast(res.message || `Data ${label} berhasil dihapus`, "success");
       setOpen(false);
       router.refresh();
     } finally {

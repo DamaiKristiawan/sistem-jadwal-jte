@@ -5,7 +5,11 @@ import { deleteJadwalAction } from "@/actions/jadwal";
 import { ExportButtons } from "@/components/export/export-buttons";
 import { JadwalFilterBar } from "@/components/jadwal/jadwal-filter-bar";
 import { JadwalTable } from "@/components/jadwal/jadwal-table";
+import { ScheduleAuditPanel } from "@/components/jadwal/schedule-audit-panel";
+import { Badge } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
 import { parseJadwalFilterParams } from "@/lib/search-params";
+import { getScheduleAuditIssues } from "@/services/schedule-audit-service";
 import {
   getFilterOptions,
   getPublicSchedules,
@@ -23,33 +27,29 @@ export default async function AdminJadwalPage({
   const rawParams = await searchParams;
   const filters = parseJadwalFilterParams(rawParams);
 
-  const [schedules, options] = await Promise.all([
+  const [schedules, options, auditIssues] = await Promise.all([
     getPublicSchedules(filters),
     getFilterOptions(),
+    getScheduleAuditIssues(filters.tahunAkademikId),
   ]);
 
   return (
     <div className="space-y-5">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-950 via-blue-900 to-blue-700 p-6 text-white shadow-sm">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-white/10"
-        />
-        <div className="relative flex flex-col justify-between gap-4 md:flex-row md:items-center">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-extrabold tracking-tight md:text-2xl">
-                Kelola Penjadwalan Kuliah
-              </h1>
+              <Badge variant="dark">Penjadwalan</Badge>
               {options.activeTahunAkademik ? (
-                <span className="rounded-full bg-sky-400/20 px-3 py-1 text-xs font-semibold text-sky-100 ring-1 ring-sky-300/30">
-                  {options.activeTahunAkademik.nama}
-                </span>
+                <Badge variant="info">{options.activeTahunAkademik.nama}</Badge>
               ) : null}
             </div>
-            <p className="mt-1 text-sm text-blue-100">
+            <h1 className="mt-2.5 text-xl font-bold tracking-tight text-slate-900 md:text-2xl">
+              Kelola Penjadwalan Kuliah
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
               Tambah, edit, kunci/buka kunci, atau hapus jadwal dengan validasi
-              anti-bentrok otomatis.
+              anti-bentrok dan prioritas ruangan otomatis.
             </p>
           </div>
 
@@ -59,7 +59,7 @@ export default async function AdminJadwalPage({
             </Suspense>
             <Link
               href="/admin/jadwal/baru"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-bold text-blue-900 shadow-sm transition hover:bg-blue-50"
+              className={buttonClasses("primary", "sm")}
             >
               <Plus className="h-4 w-4" />
               Tambah Jadwal
@@ -68,12 +68,18 @@ export default async function AdminJadwalPage({
         </div>
       </section>
 
+      <ScheduleAuditPanel issues={auditIssues} showHealthyBanner />
+
       <Suspense
         fallback={
           <div className="h-28 rounded-2xl border border-slate-200/80 bg-white" />
         }
       >
         <JadwalFilterBar
+          tahunAkademikOptions={options.tahunAkademikList.map((ta) => ({
+            id: ta.id,
+            label: ta.isActive ? `${ta.nama} (Aktif)` : ta.nama,
+          }))}
           ruanganOptions={options.ruanganList.map((r) => ({
             id: r.id,
             label: `${r.kode} - ${r.nama}`,

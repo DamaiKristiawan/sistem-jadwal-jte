@@ -39,7 +39,7 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white shadow-xl"
+        className="animate-modal-in w-full max-w-md rounded-2xl border border-slate-200/80 bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between border-b border-slate-200/80 px-5 py-4">

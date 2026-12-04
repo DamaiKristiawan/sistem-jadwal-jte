@@ -13,6 +13,7 @@ export interface FilterOptionItem {
 }
 
 interface JadwalFilterBarProps {
+  tahunAkademikOptions?: FilterOptionItem[];
   ruanganOptions: FilterOptionItem[];
   mataKuliahOptions: FilterOptionItem[];
   dosenOptions: FilterOptionItem[];
@@ -28,9 +29,27 @@ const PRODI_OPTIONS = [
 ];
 
 const SELECT_CLASS =
-  "h-9 rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-800 transition-colors focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+  "h-9 w-full rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-800 transition-colors focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+
+function FilterField({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block space-y-1">
+      <span className="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+        {label}
+      </span>
+      {children}
+    </label>
+  );
+}
 
 export function JadwalFilterBar({
+  tahunAkademikOptions,
   ruanganOptions,
   mataKuliahOptions,
   dosenOptions,
@@ -82,7 +101,7 @@ export function JadwalFilterBar({
   const hasAnyFilter = Array.from(searchParams.keys()).length > 0;
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+    <div className="no-print space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <form onSubmit={handleSearchSubmit} className="flex flex-1 gap-2">
           <div className="relative flex-1">
@@ -125,104 +144,136 @@ export function JadwalFilterBar({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-        <select
-          aria-label="Filter Hari"
-          value={activeHari}
-          onChange={(e) => updateParam("hari", e.target.value)}
-          className={SELECT_CLASS}
-        >
-          <option value="">Semua Hari</option>
-          {HARI_LIST.map((h) => (
-            <option key={h} value={h}>
-              {h}
-            </option>
-          ))}
-        </select>
+      <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+        {tahunAkademikOptions && tahunAkademikOptions.length > 1 ? (
+          <FilterField label="Tahun Akademik">
+            <select
+              aria-label="Filter Tahun Akademik"
+              value={searchParams.get("tahunAkademikId") ?? ""}
+              onChange={(e) => updateParam("tahunAkademikId", e.target.value)}
+              className={SELECT_CLASS}
+            >
+              <option value="">Semester Aktif</option>
+              {tahunAkademikOptions.map((ta) => (
+                <option key={ta.id} value={ta.id}>
+                  {ta.label}
+                </option>
+              ))}
+            </select>
+          </FilterField>
+        ) : null}
 
-        <select
-          aria-label="Filter Ruangan"
-          value={searchParams.get("ruanganId") ?? ""}
-          onChange={(e) => updateParam("ruanganId", e.target.value)}
-          className={SELECT_CLASS}
-        >
-          <option value="">Semua Ruangan</option>
-          {ruanganOptions.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.label}
-            </option>
-          ))}
-        </select>
+        <FilterField label="Hari">
+          <select
+            aria-label="Filter Hari"
+            value={activeHari}
+            onChange={(e) => updateParam("hari", e.target.value)}
+            className={SELECT_CLASS}
+          >
+            <option value="">Semua Hari</option>
+            {HARI_LIST.map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </select>
+        </FilterField>
 
-        <select
-          aria-label="Filter Mata Kuliah"
-          value={searchParams.get("mataKuliahId") ?? ""}
-          onChange={(e) => updateParam("mataKuliahId", e.target.value)}
-          className={SELECT_CLASS}
-        >
-          <option value="">Semua Mata Kuliah</option>
-          {mataKuliahOptions.map((mk) => (
-            <option key={mk.id} value={mk.id}>
-              {mk.label}
-            </option>
-          ))}
-        </select>
+        <FilterField label="Ruangan">
+          <select
+            aria-label="Filter Ruangan"
+            value={searchParams.get("ruanganId") ?? ""}
+            onChange={(e) => updateParam("ruanganId", e.target.value)}
+            className={SELECT_CLASS}
+          >
+            <option value="">Semua Ruangan</option>
+            {ruanganOptions.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </FilterField>
 
-        <select
-          aria-label="Filter Dosen"
-          value={searchParams.get("dosenId") ?? ""}
-          onChange={(e) => updateParam("dosenId", e.target.value)}
-          className={SELECT_CLASS}
-        >
-          <option value="">Semua Dosen</option>
-          {dosenOptions.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.label}
-            </option>
-          ))}
-        </select>
+        <FilterField label="Mata Kuliah">
+          <select
+            aria-label="Filter Mata Kuliah"
+            value={searchParams.get("mataKuliahId") ?? ""}
+            onChange={(e) => updateParam("mataKuliahId", e.target.value)}
+            className={SELECT_CLASS}
+          >
+            <option value="">Semua Mata Kuliah</option>
+            {mataKuliahOptions.map((mk) => (
+              <option key={mk.id} value={mk.id}>
+                {mk.label}
+              </option>
+            ))}
+          </select>
+        </FilterField>
 
-        <select
-          aria-label="Filter Semester"
-          value={searchParams.get("semester") ?? ""}
-          onChange={(e) => updateParam("semester", e.target.value)}
-          className={SELECT_CLASS}
-        >
-          <option value="">Semua Semester</option>
-          {SEMESTER_LIST.map((s) => (
-            <option key={s} value={String(s)}>
-              Semester {s}
-            </option>
-          ))}
-        </select>
+        <FilterField label="Dosen Pengajar">
+          <select
+            aria-label="Filter Dosen"
+            value={searchParams.get("dosenId") ?? ""}
+            onChange={(e) => updateParam("dosenId", e.target.value)}
+            className={SELECT_CLASS}
+          >
+            <option value="">Semua Dosen</option>
+            {dosenOptions.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+        </FilterField>
 
-        <select
-          aria-label="Filter Prodi / Konsentrasi"
-          value={searchParams.get("sifatProdi") ?? ""}
-          onChange={(e) => updateParam("sifatProdi", e.target.value)}
-          className={SELECT_CLASS}
-        >
-          <option value="">Semua Prodi / W-P</option>
-          {PRODI_OPTIONS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        <FilterField label="Semester">
+          <select
+            aria-label="Filter Semester"
+            value={searchParams.get("semester") ?? ""}
+            onChange={(e) => updateParam("semester", e.target.value)}
+            className={SELECT_CLASS}
+          >
+            <option value="">Semua Semester</option>
+            {SEMESTER_LIST.map((s) => (
+              <option key={s} value={String(s)}>
+                Semester {s}
+              </option>
+            ))}
+          </select>
+        </FilterField>
 
-        <select
-          aria-label="Filter Kelas"
-          value={searchParams.get("kelas") ?? ""}
-          onChange={(e) => updateParam("kelas", e.target.value)}
-          className={SELECT_CLASS}
-        >
-          <option value="">Semua Kelas</option>
-          {KELAS_LIST.map((k) => (
-            <option key={k} value={k}>
-              Kelas {k}
-            </option>
-          ))}
-        </select>
+        <FilterField label="Prodi / W-P">
+          <select
+            aria-label="Filter Prodi / Konsentrasi"
+            value={searchParams.get("sifatProdi") ?? ""}
+            onChange={(e) => updateParam("sifatProdi", e.target.value)}
+            className={SELECT_CLASS}
+          >
+            <option value="">Semua Prodi / W-P</option>
+            {PRODI_OPTIONS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </FilterField>
+
+        <FilterField label="Kelas">
+          <select
+            aria-label="Filter Kelas"
+            value={searchParams.get("kelas") ?? ""}
+            onChange={(e) => updateParam("kelas", e.target.value)}
+            className={SELECT_CLASS}
+          >
+            <option value="">Semua Kelas</option>
+            {KELAS_LIST.map((k) => (
+              <option key={k} value={k}>
+                Kelas {k}
+              </option>
+            ))}
+          </select>
+        </FilterField>
       </div>
     </div>
   );

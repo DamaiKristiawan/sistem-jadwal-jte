@@ -1,6 +1,11 @@
+"use client";
+
+import * as React from "react";
 import Link from "next/link";
 import { Lock } from "lucide-react";
+import { JadwalDetailModal } from "@/components/jadwal/jadwal-detail-modal";
 import type { MatrixScheduleData } from "@/services/matrix-service";
+import type { JadwalWithRelations } from "@/types";
 
 interface MatrixGridProps {
   matrix: MatrixScheduleData;
@@ -8,6 +13,9 @@ interface MatrixGridProps {
 }
 
 export function MatrixGrid({ matrix, adminMode = false }: MatrixGridProps) {
+  const [selectedJadwal, setSelectedJadwal] =
+    React.useState<JadwalWithRelations | null>(null);
+
   if (matrix.ruanganList.length === 0 || matrix.slotJamList.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-blue-200 bg-white p-10 text-center shadow-sm">
@@ -71,6 +79,10 @@ export function MatrixGrid({ matrix, adminMode = false }: MatrixGridProps) {
                   <div className="font-bold text-blue-950">{room.kode}</div>
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     {room.nama} ({room.kapasitas} kursi)
+                  </p>
+                  <p className="mt-0.5 text-[10px] font-medium text-blue-700/80">
+                    {room.jenis}
+                    {room.lokasi ? ` • ${room.lokasi}` : ""}
                   </p>
                 </th>
 
@@ -164,12 +176,19 @@ export function MatrixGrid({ matrix, adminMode = false }: MatrixGridProps) {
                             <Link
                               key={sched.id}
                               href={`/admin/jadwal/${sched.id}/edit`}
-                              className="block transition-opacity hover:opacity-90"
+                              className="block transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
                             >
                               {cardContent}
                             </Link>
                           ) : (
-                            <div key={sched.id}>{cardContent}</div>
+                            <button
+                              key={sched.id}
+                              type="button"
+                              onClick={() => setSelectedJadwal(sched)}
+                              className="block w-full cursor-pointer text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
+                            >
+                              {cardContent}
+                            </button>
                           );
                         })}
                       </div>
@@ -181,6 +200,12 @@ export function MatrixGrid({ matrix, adminMode = false }: MatrixGridProps) {
           </tbody>
         </table>
       </div>
+
+      <JadwalDetailModal
+        jadwal={selectedJadwal}
+        onClose={() => setSelectedJadwal(null)}
+        showAdminEdit={adminMode}
+      />
     </div>
   );
 }

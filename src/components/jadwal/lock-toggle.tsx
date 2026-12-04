@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Lock, Unlock } from "lucide-react";
 import { toggleLockJadwalAction } from "@/actions/jadwal";
 import { Button } from "@/components/ui/button";
+import { showToast } from "@/components/ui/toast";
 
 interface LockToggleProps {
   jadwalId: string;
@@ -19,9 +20,10 @@ export function LockToggle({ jadwalId, isLocked }: LockToggleProps) {
     startTransition(async () => {
       const res = await toggleLockJadwalAction(jadwalId, !isLocked);
       if (!res.ok) {
-        alert(res.message);
+        showToast(res.message, "error");
         return;
       }
+      showToast(res.message, "success");
       router.refresh();
     });
   }

@@ -8,8 +8,8 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50/70 p-6 text-center">
-      <h2 className="text-xl font-bold text-blue-950">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
+      <h2 className="text-xl font-bold text-slate-900">
         Terjadi Kesalahan pada Sistem
       </h2>
       <p className="max-w-md text-sm text-slate-600">

@@ -17,8 +17,22 @@ import { listDosen } from "@/services/master-data-service";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDosenPage() {
-  const rows = await listDosen();
+export default async function AdminDosenPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [allRows, params] = await Promise.all([listDosen(), searchParams]);
+  const qRaw = Array.isArray(params.q) ? params.q[0] : params.q;
+  const q = qRaw?.trim().toLowerCase() ?? "";
+  const rows = q
+    ? allRows.filter(
+        (d) =>
+          d.nama.toLowerCase().includes(q) ||
+          (d.nip ?? "").toLowerCase().includes(q) ||
+          d.status.toLowerCase().includes(q)
+      )
+    : allRows;
 
   return (
     <MasterTable
@@ -27,6 +41,7 @@ export default async function AdminDosenPage() {
       createHref="/admin/dosen/baru"
       createLabel="Tambah Dosen"
       totalCount={rows.length}
+      searchPlaceholder="Cari nama dosen atau NIP..."
     >
       <Table>
         <TableHeader>
@@ -47,8 +62,15 @@ export default async function AdminDosenPage() {
           ) : (
             rows.map((d) => (
               <TableRow key={d.id}>
-                <TableCell className="font-semibold text-slate-950">
-                  {d.nama}
+                <TableCell>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-950">
+                      {d.nama}
+                    </span>
+                    {d.isLansia ? (
+                      <Badge variant="warning">Prioritas Lansia</Badge>
+                    ) : null}
+                  </div>
                 </TableCell>
                 <TableCell className="font-mono text-xs text-slate-600">
                   {d.nip ?? "-"}

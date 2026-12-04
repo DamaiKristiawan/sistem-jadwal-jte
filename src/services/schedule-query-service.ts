@@ -20,6 +20,7 @@ export const JADWAL_INCLUDE = {
       sks: true,
       semester: true,
       sifatProdi: true,
+      jumlahPeserta: true,
     },
   },
   ruangan: {
@@ -27,6 +28,10 @@ export const JADWAL_INCLUDE = {
       id: true,
       kode: true,
       nama: true,
+      lokasi: true,
+      jenis: true,
+      lantai: true,
+      aksesLansia: true,
       kapasitas: true,
     },
   },
@@ -40,16 +45,16 @@ export const JADWAL_INCLUDE = {
     },
   },
   pj: {
-    select: { id: true, nama: true, nip: true, status: true },
+    select: { id: true, nama: true, nip: true, status: true, isLansia: true },
   },
   pd1: {
-    select: { id: true, nama: true, nip: true, status: true },
+    select: { id: true, nama: true, nip: true, status: true, isLansia: true },
   },
   pd2: {
-    select: { id: true, nama: true, nip: true, status: true },
+    select: { id: true, nama: true, nip: true, status: true, isLansia: true },
   },
   pd3: {
-    select: { id: true, nama: true, nip: true, status: true },
+    select: { id: true, nama: true, nip: true, status: true, isLansia: true },
   },
   kelas: {
     select: { id: true, jadwalId: true, kelas: true, jumlahMahasiswa: true },

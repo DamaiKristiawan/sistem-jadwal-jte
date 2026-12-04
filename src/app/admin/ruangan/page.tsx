@@ -17,8 +17,23 @@ import { listRuangan } from "@/services/master-data-service";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminRuanganPage() {
-  const rows = await listRuangan();
+export default async function AdminRuanganPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [allRows, params] = await Promise.all([listRuangan(), searchParams]);
+  const qRaw = Array.isArray(params.q) ? params.q[0] : params.q;
+  const q = qRaw?.trim().toLowerCase() ?? "";
+  const rows = q
+    ? allRows.filter(
+        (r) =>
+          r.kode.toLowerCase().includes(q) ||
+          r.nama.toLowerCase().includes(q) ||
+          r.lokasi.toLowerCase().includes(q) ||
+          r.jenis.toLowerCase().includes(q)
+      )
+    : allRows;
 
   return (
     <MasterTable
@@ -27,12 +42,14 @@ export default async function AdminRuanganPage() {
       createHref="/admin/ruangan/baru"
       createLabel="Tambah Ruangan"
       totalCount={rows.length}
+      searchPlaceholder="Cari kode, nama, atau lokasi ruang..."
     >
       <Table>
         <TableHeader>
           <tr>
             <TableHead>Kode</TableHead>
-            <TableHead>Nama Ruangan</TableHead>
+            <TableHead>Nama &amp; Lokasi</TableHead>
+            <TableHead>Jenis</TableHead>
             <TableHead className="text-center">Kapasitas</TableHead>
             <TableHead className="text-right">Aksi</TableHead>
           </tr>
@@ -40,7 +57,7 @@ export default async function AdminRuanganPage() {
         <TableBody>
           {rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={4} className="py-8 text-center text-slate-500">
+              <TableCell colSpan={5} className="py-8 text-center text-slate-500">
                 Belum ada data ruangan.
               </TableCell>
             </TableRow>
@@ -50,8 +67,22 @@ export default async function AdminRuanganPage() {
                 <TableCell className="font-mono font-bold text-blue-900">
                   {r.kode}
                 </TableCell>
-                <TableCell className="font-semibold text-slate-900">
-                  {r.nama}
+                <TableCell>
+                  <p className="font-semibold text-slate-900">{r.nama}</p>
+                  {r.lokasi ? (
+                    <p className="text-xs text-slate-500">{r.lokasi}</p>
+                  ) : null}
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant={r.jenis === "Laboratorium" ? "warning" : "outline"}>
+                      {r.jenis}
+                    </Badge>
+                    <Badge variant="outline">Lt. {r.lantai}</Badge>
+                    {r.aksesLansia ? (
+                      <Badge variant="success">Ramah Lansia</Badge>
+                    ) : null}
+                  </div>
                 </TableCell>
                 <TableCell className="text-center">
                   <Badge variant="info">{r.kapasitas} kursi</Badge>

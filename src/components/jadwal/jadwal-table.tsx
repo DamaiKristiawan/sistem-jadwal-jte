@@ -1,6 +1,9 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { Lock, Pencil } from "lucide-react";
+import { JadwalDetailModal } from "@/components/jadwal/jadwal-detail-modal";
 import { LockToggle } from "@/components/jadwal/lock-toggle";
 import { DeleteButton } from "@/components/master/delete-button";
 import { buttonClasses } from "@/components/ui/button";
@@ -40,10 +43,15 @@ function groupByHari(rows: JadwalWithRelations[]) {
 }
 
 function getDosenList(item: JadwalWithRelations) {
-  const list = [{ role: "PJ", nama: item.pj.nama }];
-  if (item.pd1) list.push({ role: "PD1", nama: item.pd1.nama });
-  if (item.pd2) list.push({ role: "PD2", nama: item.pd2.nama });
-  if (item.pd3) list.push({ role: "PD3", nama: item.pd3.nama });
+  const list = [
+    { role: "PJ", nama: item.pj.nama, isLansia: item.pj.isLansia },
+  ];
+  if (item.pd1)
+    list.push({ role: "PD1", nama: item.pd1.nama, isLansia: item.pd1.isLansia });
+  if (item.pd2)
+    list.push({ role: "PD2", nama: item.pd2.nama, isLansia: item.pd2.isLansia });
+  if (item.pd3)
+    list.push({ role: "PD3", nama: item.pd3.nama, isLansia: item.pd3.isLansia });
   return list;
 }
 
@@ -51,7 +59,7 @@ function DosenList({ item }: { item: JadwalWithRelations }) {
   return (
     <ul className="space-y-1">
       {getDosenList(item).map((d) => (
-        <li key={d.role} className="flex items-baseline gap-1.5">
+        <li key={d.role} className="flex flex-wrap items-baseline gap-1.5">
           <span
             className={`w-7 shrink-0 text-[10px] font-bold ${
               d.role === "PJ" ? "text-blue-700" : "text-slate-400"
@@ -66,6 +74,11 @@ function DosenList({ item }: { item: JadwalWithRelations }) {
           >
             {d.nama}
           </span>
+          {d.isLansia ? (
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+              Lansia
+            </span>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -107,7 +120,10 @@ function AdminActions({
   onDeleteAction?: (id: string) => Promise<{ ok: boolean; message: string }>;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
+    <div
+      className="flex flex-wrap items-center justify-end gap-1.5"
+      onClick={(e) => e.stopPropagation()}
+    >
       <LockToggle jadwalId={item.id} isLocked={item.isLocked} />
       <Link
         href={`/admin/jadwal/${item.id}/edit`}
@@ -135,6 +151,9 @@ export function JadwalTable({
   showAdminActions = false,
   onDeleteAction,
 }: JadwalTableProps) {
+  const [selectedJadwal, setSelectedJadwal] =
+    React.useState<JadwalWithRelations | null>(null);
+
   if (schedules.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-blue-200 bg-white px-6 py-12 text-center shadow-sm">
@@ -155,9 +174,9 @@ export function JadwalTable({
   return (
     <>
       {/* Tampilan tabel (layar sedang ke atas) */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm md:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
         <table className="w-full text-left text-sm">
-          <thead className="bg-blue-950 text-[11px] font-semibold tracking-wider text-blue-50 uppercase">
+          <thead className="bg-blue-900 text-[11px] font-semibold tracking-wider text-white uppercase">
             <tr>
               <th className="px-4 py-3 whitespace-nowrap">Jam</th>
               <th className="px-4 py-3">Kode</th>
@@ -189,7 +208,9 @@ export function JadwalTable({
               {group.items.map((item) => (
                 <tr
                   key={item.id}
-                  className="border-t border-slate-100 align-top transition-colors hover:bg-blue-50/40"
+                  onClick={() => setSelectedJadwal(item)}
+                  title="Klik untuk melihat detail jadwal"
+                  className="cursor-pointer border-t border-slate-100 align-top transition-colors hover:bg-blue-50/60"
                 >
                   <td className="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-blue-900">
                     {item.slotJam.label}
@@ -224,7 +245,7 @@ export function JadwalTable({
                       {item.ruangan.kode}
                     </span>
                     <div className="mt-1 text-[11px] text-slate-500">
-                      {item.ruangan.nama}
+                      {item.ruangan.nama} &bull; Lt. {item.ruangan.lantai}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-center">
@@ -267,7 +288,8 @@ export function JadwalTable({
             {group.items.map((item) => (
               <article
                 key={item.id}
-                className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+                onClick={() => setSelectedJadwal(item)}
+                className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:border-blue-300 hover:shadow-md active:scale-[0.99]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -315,7 +337,7 @@ export function JadwalTable({
                 <div className="mt-3 border-t border-slate-100 pt-3">
                   <DosenList item={item} />
                   <p className="mt-2 text-[11px] text-slate-500">
-                    Ruang: {item.ruangan.nama}
+                    Ruang: {item.ruangan.nama} &bull; Lt. {item.ruangan.lantai}
                   </p>
                 </div>
 
@@ -329,6 +351,12 @@ export function JadwalTable({
           </section>
         ))}
       </div>
+
+      <JadwalDetailModal
+        jadwal={selectedJadwal}
+        onClose={() => setSelectedJadwal(null)}
+        showAdminEdit={showAdminActions}
+      />
     </>
   );
 }

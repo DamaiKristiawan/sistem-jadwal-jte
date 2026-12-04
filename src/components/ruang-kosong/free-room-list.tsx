@@ -1,4 +1,4 @@
-import { Building2, CheckCircle2, Users } from "lucide-react";
+import { Building2, CheckCircle2, MapPin, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { RoomAvailabilityResult } from "@/services/room-availability-service";
 
@@ -54,7 +54,26 @@ export function FreeRoomList({ result }: FreeRoomListProps) {
                     <h3 className="text-base font-bold text-blue-950">
                       {room.kode}
                     </h3>
-                    <p className="text-xs text-slate-500">{room.nama}</p>
+                    <p className="text-xs text-slate-600">{room.nama}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">
+                        {room.jenis}
+                      </span>
+                      <span className="rounded bg-blue-50 px-1.5 py-0.5 font-semibold text-blue-800">
+                        Lt. {room.lantai}
+                      </span>
+                      {room.aksesLansia ? (
+                        <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700">
+                          Ramah Lansia
+                        </span>
+                      ) : null}
+                      {room.lokasi ? (
+                        <span className="inline-flex items-center gap-0.5">
+                          <MapPin className="h-3 w-3 text-slate-400" />
+                          {room.lokasi}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
                 <Badge variant="success">Tersedia</Badge>

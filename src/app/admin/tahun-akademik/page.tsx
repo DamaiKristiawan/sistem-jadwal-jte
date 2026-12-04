@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { deleteTahunAkademikAction } from "@/actions/tahun-akademik";
+import { CopySchedulesCard } from "@/components/master/copy-schedules-card";
 import { DeleteButton } from "@/components/master/delete-button";
 import { MasterTable } from "@/components/master/master-table";
 import { ActivateTahunAkademikButton } from "@/components/master/tahun-akademik-form";
@@ -83,6 +84,8 @@ export default async function AdminTahunAkademikPage() {
           )}
         </TableBody>
       </Table>
+
+      <CopySchedulesCard items={rows} />
     </MasterTable>
   );
 }

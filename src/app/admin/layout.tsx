@@ -16,7 +16,7 @@ export default async function AdminLayout({
   ]);
 
   return (
-    <div className="flex min-h-screen bg-slate-50/70">
+    <div className="bg-app-canvas flex min-h-screen">
       <div className="hidden lg:block lg:shrink-0">
         <div className="sticky top-0 h-screen">
           <AdminSidebar activeSemesterName={activeTA?.nama ?? null} />

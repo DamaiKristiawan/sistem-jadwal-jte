@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -33,12 +33,16 @@ model TahunAkademik {
 }
 
 model Ruangan {
-  id        String   @id @default(cuid())
-  kode      String   @unique
-  nama      String
-  kapasitas Int      @default(40)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  kode        String   @unique
+  nama        String
+  lokasi      String   @default("")
+  jenis       String   @default("Ruang Kuliah")
+  lantai      Int      @default(1)
+  aksesLansia Boolean  @default(true)
+  kapasitas   Int      @default(40)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   jadwal Jadwal[]
 }
@@ -48,6 +52,7 @@ model Dosen {
   nama      String
   nip       String?  @unique
   status    String   @default("AKTIF")
+  isLansia  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -58,14 +63,15 @@ model Dosen {
 }
 
 model MataKuliah {
-  id         String   @id @default(cuid())
-  kode       String   @unique
-  nama       String
-  sks        Int
-  semester   Int
-  sifatProdi String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id            String   @id @default(cuid())
+  kode          String   @unique
+  nama          String
+  sks           Int
+  semester      Int
+  sifatProdi    String
+  jumlahPeserta Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   jadwal Jadwal[]
 }

@@ -1,3 +1,9 @@
+import { HARI_LIST } from "@/lib/constants";
+import {
+  isValidTimeString,
+  normalizeTimeString,
+  parseTimeToMinutes,
+} from "@/lib/time";
 import {
   asBoolean,
   asOptionalTrimmedString,
@@ -11,6 +17,11 @@ export interface JadwalInput {
   mataKuliahId: string;
   ruanganId: string;
   slotJamId: string;
+  customSlot?: {
+    hari: string;
+    jamMulai: string;
+    jamSelesai: string;
+  };
   pjId: string;
   pd1Id: string | null;
   pd2Id: string | null;
@@ -88,6 +99,9 @@ export function validateJadwalInput(raw: unknown): ValidationResult<JadwalInput>
   const mataKuliahId = asTrimmedString(obj.mataKuliahId);
   const ruanganId = asTrimmedString(obj.ruanganId);
   const slotJamId = asTrimmedString(obj.slotJamId);
+  const customHari = asTrimmedString(obj.customHari);
+  const customJamMulaiRaw = asTrimmedString(obj.customJamMulai);
+  const customJamSelesaiRaw = asTrimmedString(obj.customJamSelesai);
   const pjId = asTrimmedString(obj.pjId);
   const pd1Id = asOptionalTrimmedString(obj.pd1Id);
   const pd2Id = asOptionalTrimmedString(obj.pd2Id);
@@ -101,7 +115,33 @@ export function validateJadwalInput(raw: unknown): ValidationResult<JadwalInput>
 
   if (!mataKuliahId) errors.mataKuliahId = ["Mata kuliah wajib dipilih"];
   if (!ruanganId) errors.ruanganId = ["Ruangan wajib dipilih"];
-  if (!slotJamId) errors.slotJamId = ["Slot jam wajib dipilih"];
+
+  let customSlot: JadwalInput["customSlot"];
+  if (!slotJamId) {
+    if (customHari || customJamMulaiRaw || customJamSelesaiRaw) {
+      if (!(HARI_LIST as readonly string[]).includes(customHari)) {
+        errors.slotJamId = ["Hari perkuliahan tidak valid"];
+      } else if (
+        !isValidTimeString(customJamMulaiRaw) ||
+        !isValidTimeString(customJamSelesaiRaw)
+      ) {
+        errors.slotJamId = ["Format jam mulai dan selesai harus HH:mm"];
+      } else if (
+        parseTimeToMinutes(customJamMulaiRaw) >=
+        parseTimeToMinutes(customJamSelesaiRaw)
+      ) {
+        errors.slotJamId = ["Jam selesai harus lebih besar dari jam mulai"];
+      } else {
+        customSlot = {
+          hari: customHari,
+          jamMulai: normalizeTimeString(customJamMulaiRaw),
+          jamSelesai: normalizeTimeString(customJamSelesaiRaw),
+        };
+      }
+    } else {
+      errors.slotJamId = ["Slot jam wajib dipilih atau atur jam mulai/selesai"];
+    }
+  }
   if (!pjId) errors.pjId = ["Dosen Penanggung Jawab (PJ) wajib dipilih"];
   if (kelas.length === 0) {
     errors.kelas = ["Minimal satu kelas harus dipilih (contoh: A, B, C, D, atau 2020)"];
@@ -126,6 +166,7 @@ export function validateJadwalInput(raw: unknown): ValidationResult<JadwalInput>
       mataKuliahId,
       ruanganId,
       slotJamId,
+      customSlot,
       pjId,
       pd1Id,
       pd2Id,

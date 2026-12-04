@@ -1,4 +1,5 @@
 import {
+  asBoolean,
   asOptionalTrimmedString,
   asTrimmedString,
   validationError,
@@ -9,6 +10,7 @@ export interface DosenInput {
   nama: string;
   nip: string | null;
   status: string;
+  isLansia: boolean;
 }
 
 export function validateDosenInput(raw: unknown): ValidationResult<DosenInput> {
@@ -16,6 +18,7 @@ export function validateDosenInput(raw: unknown): ValidationResult<DosenInput> {
   const nama = asTrimmedString(obj.nama);
   const nip = asOptionalTrimmedString(obj.nip);
   const status = asTrimmedString(obj.status || "AKTIF").toUpperCase();
+  const isLansia = asBoolean(obj.isLansia, false);
 
   const errors: Record<string, string[]> = {};
 
@@ -35,6 +38,6 @@ export function validateDosenInput(raw: unknown): ValidationResult<DosenInput> {
 
   return {
     success: true,
-    data: { nama, nip, status },
+    data: { nama, nip, status, isLansia },
   };
 }

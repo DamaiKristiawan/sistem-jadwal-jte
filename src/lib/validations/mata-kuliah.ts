@@ -11,6 +11,7 @@ export interface MataKuliahInput {
   sks: number;
   semester: number;
   sifatProdi: string;
+  jumlahPeserta: number;
 }
 
 export function validateMataKuliahInput(
@@ -22,6 +23,12 @@ export function validateMataKuliahInput(
   const sks = Number(obj.sks);
   const semester = Number(obj.semester);
   const sifatProdi = asTrimmedString(obj.sifatProdi);
+  const rawPeserta =
+    obj.jumlahPeserta === undefined ||
+    obj.jumlahPeserta === null ||
+    obj.jumlahPeserta === ""
+      ? 0
+      : Number(obj.jumlahPeserta);
 
   const errors: Record<string, string[]> = {};
 
@@ -45,6 +52,15 @@ export function validateMataKuliahInput(
       `Sifat/Prodi harus salah satu dari: ${SIFAT_PRODI_LIST.join(", ")}`,
     ];
   }
+  if (
+    !Number.isInteger(rawPeserta) ||
+    rawPeserta < 0 ||
+    rawPeserta > 1000
+  ) {
+    errors.jumlahPeserta = [
+      "Jumlah peserta harus berupa angka bulat antara 0 sampai 1000",
+    ];
+  }
 
   if (Object.keys(errors).length > 0) {
     return validationError(errors);
@@ -52,6 +68,6 @@ export function validateMataKuliahInput(
 
   return {
     success: true,
-    data: { kode, nama, sks, semester, sifatProdi },
+    data: { kode, nama, sks, semester, sifatProdi, jumlahPeserta: rawPeserta },
   };
 }

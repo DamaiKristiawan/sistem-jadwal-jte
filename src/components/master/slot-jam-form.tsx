@@ -3,13 +3,20 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Save } from "lucide-react";
+import { Clock, Save } from "lucide-react";
 import { createSlotJamAction, updateSlotJamAction } from "@/actions/slot-jam";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { HARI_LIST } from "@/lib/constants";
+import { HARI_LIST, SKS_DURASI_MENIT } from "@/lib/constants";
+import {
+  addMinutesToTime,
+  formatDurationLabel,
+  getSlotDurationMinutes,
+  isValidTimeString,
+} from "@/lib/time";
 
 interface SlotJamFormProps {
   mode: "create" | "edit";
@@ -104,6 +111,40 @@ export function SlotJamForm({ mode, initialData }: SlotJamFormProps) {
           onChange={(e) => setJamSelesai(e.target.value)}
           error={fieldErrors.jamSelesai?.[0]}
         />
+      </div>
+
+      <div className="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-blue-950">
+            <Clock className="h-3.5 w-3.5 text-blue-700" />
+            Atur Durasi Otomatis Berdasarkan SKS (1 SKS = {SKS_DURASI_MENIT} menit)
+          </span>
+          {isValidTimeString(jamMulai) && isValidTimeString(jamSelesai) ? (
+            <Badge variant="info">
+              Durasi saat ini:{" "}
+              {formatDurationLabel(getSlotDurationMinutes(jamMulai, jamSelesai))}
+            </Badge>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {[1, 2, 3, 4].map((sks) => {
+            const mins = sks * SKS_DURASI_MENIT;
+            return (
+              <button
+                key={sks}
+                type="button"
+                onClick={() => {
+                  if (isValidTimeString(jamMulai)) {
+                    setJamSelesai(addMinutesToTime(jamMulai, mins));
+                  }
+                }}
+                className="cursor-pointer rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-800 transition-colors hover:border-blue-600 hover:bg-blue-700 hover:text-white"
+              >
+                {sks} SKS ({mins} mnt)
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
