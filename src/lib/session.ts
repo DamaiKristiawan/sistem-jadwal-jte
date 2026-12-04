@@ -4,11 +4,25 @@ import type { SessionPayload, UserRole } from "@/types";
 
 export const SESSION_COOKIE_NAME = "jte_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 hari
+const MIN_SECRET_LENGTH = 32;
+
+// Hanya dipakai saat pengembangan lokal (NODE_ENV bukan "production").
+const DEV_ONLY_SECRET = "dev-only-secret-jangan-dipakai-di-produksi-0000";
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.AUTH_SECRET || "dev-secret-jadwal-jte-minimal-32-karakter-aman";
-  return new TextEncoder().encode(secret);
+  const secret = process.env.AUTH_SECRET;
+
+  if (secret && secret.length >= MIN_SECRET_LENGTH) {
+    return new TextEncoder().encode(secret);
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      `AUTH_SECRET belum diatur atau kurang dari ${MIN_SECRET_LENGTH} karakter.`
+    );
+  }
+
+  return new TextEncoder().encode(DEV_ONLY_SECRET);
 }
 
 /**
@@ -31,14 +45,17 @@ export async function encryptSession(
 
 /**
  * Verifies and decodes a JWT session token. Returns null when invalid or expired.
+ * Kesalahan konfigurasi (AUTH_SECRET) sengaja dilempar, bukan disembunyikan.
  */
 export async function decryptSession(
   token: string | undefined | null
 ): Promise<SessionPayload | null> {
   if (!token) return null;
 
+  const key = getJwtSecret();
+
   try {
-    const { payload } = await jwtVerify(token, getJwtSecret(), {
+    const { payload } = await jwtVerify(token, key, {
       algorithms: ["HS256"],
     });
 

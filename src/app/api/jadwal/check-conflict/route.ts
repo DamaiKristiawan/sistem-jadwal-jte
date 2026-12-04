@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { handleApiError, safeParseJsonBody } from "@/lib/api-helpers";
 import { checkScheduleConflict } from "@/services/conflict-service";
+import { requireAdminApi } from "@/lib/dal";
 
 function parseKelas(raw: unknown): string[] {
   if (Array.isArray(raw)) {
@@ -33,6 +34,8 @@ function asStr(val: unknown): string | undefined {
 }
 
 export async function POST(request: Request) {
+  const { errorResponse } = await requireAdminApi();
+  if (errorResponse) return errorResponse;
   try {
     const body = await safeParseJsonBody(request);
     if (!body) {

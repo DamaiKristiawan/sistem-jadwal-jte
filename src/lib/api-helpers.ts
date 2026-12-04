@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { ConflictError } from "@/services/jadwal-mutation-service";
 import { ServiceError } from "@/services/master-data-service";
@@ -26,6 +27,44 @@ export function normalizePayload(
   return record;
 }
 
+function isPrismaError(err: unknown): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError ||
+    err instanceof Prisma.PrismaClientUnknownRequestError ||
+    err instanceof Prisma.PrismaClientInitializationError ||
+    err instanceof Prisma.PrismaClientValidationError ||
+    err instanceof Prisma.PrismaClientRustPanicError
+  );
+}
+
+/**
+ * Pesan galat database yang aman ditampilkan ke pengguna.
+ * Detail teknis hanya dicatat di log server.
+ */
+function describeDatabaseError(err: unknown): {
+  status: number;
+  message: string;
+} {
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    switch (err.code) {
+      case "P2002":
+        return { status: 409, message: "Data dengan nilai yang sama sudah ada." };
+      case "P2003":
+        return {
+          status: 409,
+          message:
+            "Data masih terhubung dengan data lain atau referensinya tidak valid.",
+        };
+      case "P2025":
+        return { status: 404, message: "Data tidak ditemukan." };
+    }
+  }
+  return {
+    status: 500,
+    message: "Terjadi kesalahan pada database. Silakan coba lagi.",
+  };
+}
+
 /**
  * Maps thrown domain/service errors into clean HTTP NextResponse objects.
  */
@@ -51,6 +90,13 @@ export function handleApiError(err: unknown): NextResponse {
     );
   }
 
+  console.error("[API ERROR]", err);
+
+  if (isPrismaError(err)) {
+    const { status, message } = describeDatabaseError(err);
+    return NextResponse.json({ ok: false, message }, { status });
+  }
+
   const message =
     err instanceof Error ? err.message : "Terjadi kesalahan internal server";
   return NextResponse.json({ ok: false, message }, { status: 500 });
@@ -73,6 +119,12 @@ export function handleActionError<T = unknown>(err: unknown): ActionResult<T> {
       ok: false,
       message: err.message,
     };
+  }
+
+  console.error("[ACTION ERROR]", err);
+
+  if (isPrismaError(err)) {
+    return { ok: false, message: describeDatabaseError(err).message };
   }
 
   return {
